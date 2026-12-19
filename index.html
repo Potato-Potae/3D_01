@@ -375,7 +375,7 @@ const EV_TEXT = { on:"เปิดแอร์", off:"ปิดแอร์", of
 //  onAmp   = กระแสตั้งแต่กี่แอมป์ถือว่าแอร์ "เปิด"   coolMax = อุณหภูมิลมออกที่ต้องไม่เกินกี่ °C
 // ใส่ URL ฐานข้อมูล Firebase ของคุณตรงนี้ครั้งเดียว (ทุกเครื่องจะใช้ตามนี้) เช่น
 //   "https://smart-ac-xxxxx-default-rtdb.asia-southeast1.firebasedatabase.app"   ถ้าเว้นว่าง = ไม่ใช้ Firebase
-const FIREBASE_URL = "";
+const FIREBASE_URL = "https://smart-ac-monitor-default-rtdb.asia-southeast1.firebasedatabase.app";
 const KEEP_DAYS = 183;                       // เก็บประวัติเปิด-ปิดในเครื่อง ~6 เดือน (ESP32/Firebase ลบเกินกำหนดเอง)
 // url: ถ้าเปิดหน้าเว็บจาก ESP32 (http + ไม่ใช่ localhost) จะดึงข้อมูลที่ "/data" ให้อัตโนมัติ ไม่ต้องตั้งค่า
 const FROM_ESP = location.protocol === "http:" && !["localhost","127.0.0.1"].includes(location.hostname);
