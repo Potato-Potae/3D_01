@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SMART AC MONITOR</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>/* ===== สีหลัก: อยากเปลี่ยนสีทั้งแอป แก้ตรงนี้ที่เดียว ===== */
+:root{--bg:#eef2f5;--card:#fff;--ink:#0f1c24;--muted:#5f7280;--line:#dbe3e9;--brand:#0b6e99;
+--on:#14935a;--on-s:#e0f4ea;--off:#c8433f;--off-s:#fbe9e8;--offline:#7d8b95;--offline-s:#e9eef1}
+*{box-sizing:border-box}
+body{margin:0;font-family:'IBM Plex Sans Thai',sans-serif;background:var(--bg);color:var(--ink)}
+.num{font-family:'IBM Plex Mono',monospace}
+#app{display:flex;min-height:100vh}
+
+/* แถบเมนู */
+.side{width:236px;flex-shrink:0;background:var(--ink);color:#aebfc9;padding:22px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:2px}
+.brand{padding:4px 10px 22px;color:#fff;line-height:1.15}
+.brand b{display:block;font-size:19px;font-weight:600;letter-spacing:.5px}
+.brand small{font-size:13px;color:#6fb4d3;letter-spacing:3px}
+.grp{font-style:normal;font-size:12px;color:#6c8794;padding:14px 12px 4px}
+.side a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;color:inherit;text-decoration:none;font-size:15px;border-left:3px solid transparent}
+.side a:hover{background:rgba(255,255,255,.07);color:#fff}
+.side a.active{background:rgba(11,110,153,.35);color:#fff;border-left-color:#4db3dc}
+.dot{width:8px;height:8px;border-radius:50%;margin-left:auto;background:#6c8794}
+.dot.on{background:#3ddc84}.dot.off{background:#ff7a77}
+
+.main{flex:1;min-width:0;padding:26px 32px}
+.appname{display:none}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:22px}
+.top h1{margin:0;font-size:26px;font-weight:600}
+.top p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.chip{background:var(--card);border:1px solid var(--line);padding:8px 14px;border-radius:8px;font-size:13px;color:var(--muted);white-space:nowrap}
+.chip b{color:var(--ink);font-weight:500}
+
+.alerts{background:#fff4e0;border:1px solid #f0c071;color:#7a4b00;border-radius:10px;padding:12px 16px;margin-bottom:18px;font-size:14px;line-height:1.7}
+
+/* กล่องสรุป */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+.stat span{font-size:13px;color:var(--muted)}
+.stat strong{display:block;font-size:30px;font-weight:500;font-family:'IBM Plex Mono',monospace}
+.stat.on strong{color:var(--on)}.stat.off strong{color:var(--off)}.stat.offline strong{color:var(--offline)}
+
+/* การ์ดแอร์ */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.ac{display:block;color:inherit;text-decoration:none;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--off);border-radius:10px;padding:18px 20px}
+.ac.on{border-left-color:var(--on)}.ac.offline{border-left-color:var(--offline)}
+.ac:hover{border-color:var(--brand)}
+.ac-head{display:flex;justify-content:space-between;align-items:center}
+.ac-head h2{margin:0;font-size:19px;font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:500}
+.pill:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.pill.on{background:var(--on-s);color:var(--on)}.pill.off{background:var(--off-s);color:var(--off)}.pill.offline{background:var(--offline-s);color:var(--offline)}
+.temp{font-family:'IBM Plex Mono',monospace;font-size:46px;font-weight:500;line-height:1;margin:14px 0 8px}
+.temp small{font-size:18px;color:var(--muted);margin-left:3px}
+.ac.off .temp,.ac.offline .temp{color:#a7b4bb}
+.meta{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.meta b{color:var(--ink);font-weight:500}
+.times{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+
+/* หน้ารายละเอียดแอร์ */
+.hero{background:var(--card);border:1px solid var(--line);border-left:8px solid var(--off);border-radius:10px;padding:22px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px}
+.hero.on{border-left-color:var(--on)}.hero.offline{border-left-color:var(--offline)}
+.hero .temp{font-size:60px;margin:0}
+.hero small.l{display:block;text-align:right;color:var(--muted);font-size:13px;margin-top:4px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+.tile span{font-size:13px;color:var(--muted)}
+.tile strong{display:block;font-size:28px;font-weight:500;font-family:'IBM Plex Mono',monospace}
+.tile strong small{font-size:14px;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:16px}
+.card h3{margin:0 0 10px;font-size:16px;font-weight:600}
+.row{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.row span{color:var(--muted)}.row b{font-weight:500}
+
+/* ตาราง + ปุ่ม + ฟอร์ม */
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--muted);font-weight:500;padding:8px 6px;border-bottom:1px solid var(--line)}
+td{padding:9px 6px;border-bottom:1px solid var(--line)}
+.empty{color:var(--muted);font-size:14px;padding:10px 0}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+button{font:inherit;font-size:14px;padding:10px 18px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.main-btn{background:var(--brand);border-color:var(--brand);color:#fff}
+button.danger{color:var(--off)}
+.f{display:block;margin-bottom:18px}
+.f>span{display:block;font-size:14px;font-weight:500;margin-bottom:6px}
+.f small{display:block;color:var(--muted);font-size:12px;margin-top:5px}
+.f input,.f select{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;width:100%}
+.pair{display:flex;gap:8px;max-width:320px}.pair input{flex:1}.pair select{width:110px}
+.form{max-width:560px}
+#msg{margin-left:12px;color:var(--on);font-size:14px}
+
+/* ปุ่มเข้าดูห้อง 3 มิติ + กรอบแสดงห้อง */
+.room-btn{display:flex;align-items:center;gap:14px;background:var(--ink);color:#fff;text-decoration:none;border-radius:10px;padding:16px 20px;margin-bottom:20px;border-left:6px solid #4db3dc}
+.room-btn svg{flex-shrink:0;color:#6fb4d3}
+.room-btn b{display:block;font-size:16px;font-weight:600}
+.room-btn small{color:#9fb5bf;font-size:13px}
+.room-btn .go{margin-left:auto;font-size:14px;background:rgba(255,255,255,.12);padding:7px 14px;border-radius:8px;white-space:nowrap}
+.room-btn:hover .go{background:var(--brand)}
+.room{display:block;width:100%;height:calc(100dvh - 190px);min-height:440px;border:1px solid var(--line);border-radius:10px;background:#fff}
+
+/* มือถือ: เมนูซ่อนไว้ กดปุ่ม ☰ มุมบนซ้ายแล้วสไลด์ออกมาจากด้านซ้าย */
+.mbar,.scrim{display:none}
+@media(max-width:800px){
+ #app{display:block}
+ .side{position:fixed;top:0;left:0;bottom:0;height:auto;width:264px;z-index:30;overflow-y:auto;
+   transform:translateX(-100%);transition:transform .25s ease;padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}
+ body.nav-open .side{transform:none}
+ body.nav-open .scrim{display:block;position:fixed;inset:0;background:rgba(15,28,36,.5);z-index:20}
+ .mbar{display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:10;background:var(--ink);color:#fff;
+   padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top,0px))}
+ .mbar b{font-size:15px;font-weight:600;letter-spacing:1.5px}
+ .mbar button{background:rgba(255,255,255,.1);border:0;color:#fff;width:40px;height:40px;padding:0;display:grid;place-items:center;border-radius:8px}
+ .main{padding:0}
+ #content{padding:16px 14px 28px}
+ .top{flex-direction:column;align-items:flex-start}.top h1{font-size:22px}
+ .stats{grid-template-columns:1fr 1fr;gap:10px}
+ .grid,.two{grid-template-columns:1fr}
+ .hero{flex-direction:column;align-items:flex-start}.hero .temp{font-size:50px}.hero small.l{text-align:left}
+ .tiles{gap:8px}.tile{padding:10px 8px;text-align:center}.tile strong{font-size:19px}
+}
+:root{color-scheme:light}
+.back{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:1px solid var(--line);background:var(--card);border-radius:8px;color:var(--ink);text-decoration:none;font-size:14px;margin-bottom:12px}
+.back:hover{border-color:var(--brand);color:var(--brand)}
+
+/* =====================================================================
+   ธีมสี/รูปแบบ 4 แบบ (เลือกได้ในหน้า "ตั้งค่า") — ตัวเลือกที่ 1 = สไตล์เดิม (ค่าเริ่มต้นด้านบน)
+   อยากเปลี่ยนสีธีมไหน แก้เลขสี (#xxxxxx) ในบล็อกของธีมนั้นได้เลย
+   ===================================================================== */
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.theme{text-align:left;padding:12px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer}
+.theme.sel{border-color:var(--brand)}
+.theme b{display:block;font-size:14px;font-weight:600;margin:10px 0 2px}
+.theme small{color:var(--muted);font-size:12px}
+.sw{display:flex}.sw i{width:22px;height:22px;border-radius:50%;border:2px solid var(--card);margin-right:-6px}
+
+/* ---- ตัวเลือก 2 : Midnight Cyan (โหมดมืด สไตล์ห้องควบคุม) ---- */
+[data-theme="dark"]{--bg:#0a111c;--card:#111b2b;--ink:#e6edf6;--muted:#8294ab;--line:#1f2c42;--brand:#22b8cf;
+ --on:#34d399;--on-s:rgba(52,211,153,.14);--off:#f87171;--off-s:rgba(248,113,113,.14);--offline:#7b8aa0;--offline-s:rgba(123,138,160,.16);color-scheme:dark}
+[data-theme="dark"] .side,[data-theme="dark"] .mbar{background:#0d1626;border-right:1px solid #1a2740}
+[data-theme="dark"] .brand small{color:#22d3ee}
+[data-theme="dark"] .side a.active{background:rgba(34,184,207,.16);border-left-color:#22d3ee}
+[data-theme="dark"] .room-btn{background:linear-gradient(135deg,#0e3a4d,#12253d)}
+[data-theme="dark"] .ac:hover{box-shadow:0 0 0 1px #22b8cf,0 8px 30px rgba(34,184,207,.15)}
+
+/* ---- ตัวเลือก 3 : Enterprise Indigo (สว่าง สะอาด มืออาชีพ) ---- */
+[data-theme="light"]{--bg:#f5f6fa;--card:#fff;--ink:#1b2136;--muted:#667089;--line:#e4e7f0;--brand:#4f46e5;
+ --on:#059669;--on-s:#d1fae5;--off:#dc2626;--off-s:#fee2e2;--offline:#6b7280;--offline-s:#eceef3}
+[data-theme="light"] .side{background:#fff;color:#4b556b;border-right:1px solid var(--line)}
+[data-theme="light"] .brand{color:#1b2136}
+[data-theme="light"] .brand small{color:#4f46e5}
+[data-theme="light"] .grp{color:#9aa3b8}
+[data-theme="light"] .side a:hover{background:#f3f4fb;color:#1b2136}
+[data-theme="light"] .side a.active{background:#eef0ff;color:#4f46e5;border-left-color:#4f46e5}
+[data-theme="light"] .dot{background:#c3c9d6}
+[data-theme="light"] .mbar{background:#fff;color:#1b2136;border-bottom:1px solid var(--line)}
+[data-theme="light"] .mbar button{background:#eef0ff;color:#4f46e5}
+[data-theme="light"] .room-btn{background:linear-gradient(135deg,#4f46e5,#7c3aed);border-left-color:#a5b4fc}
+[data-theme="light"] :is(.card,.stat,.ac,.tile,.hero,.chip){border-radius:14px;box-shadow:0 1px 2px rgba(27,33,54,.05),0 4px 14px rgba(27,33,54,.04)}
+
+/* ---- ตัวเลือก 4 : Graphite Amber (เทาดำ-เหลือง สไตล์ SCADA โรงงาน) ---- */
+[data-theme="amber"]{--bg:#1a1c1f;--card:#23262b;--ink:#e9e7e1;--muted:#9a9a93;--line:#363a41;--brand:#f59e0b;
+ --on:#4ade80;--on-s:rgba(74,222,128,.14);--off:#ef4444;--off-s:rgba(239,68,68,.15);--offline:#8a8f98;--offline-s:rgba(138,143,152,.18);color-scheme:dark}
+[data-theme="amber"] .side,[data-theme="amber"] .mbar{background:#121416;border-right:1px solid #2a2d33}
+[data-theme="amber"] .brand small{color:#f59e0b}
+[data-theme="amber"] .side a.active{background:rgba(245,158,11,.15);color:#fff;border-left-color:#f59e0b}
+[data-theme="amber"] .room-btn{background:#2b2417;border-left-color:#f59e0b}
+[data-theme="amber"] .btn-refresh,[data-theme="amber"] button.main-btn{color:#1a1c1f}
+[data-theme="amber"] :is(.card,.stat,.ac,.tile,.hero,.chip,.room-btn,.alerts,.back,button,.theme){border-radius:3px}
+[data-theme="amber"] .ac{border-left-width:4px}
+
+/* ---- ส่วนที่ใช้ร่วมกันของธีมมืด (2 และ 4) ---- */
+:is([data-theme="dark"],[data-theme="amber"]) .alerts{background:rgba(251,191,36,.10);border-color:rgba(251,191,36,.40);color:#fcd34d}
+:is([data-theme="dark"],[data-theme="amber"]) .f input,:is([data-theme="dark"],[data-theme="amber"]) .f select{background:var(--bg);color:var(--ink)}
+:is([data-theme="dark"],[data-theme="amber"]) :is(.ac.off,.ac.offline) .temp{color:#4a5568}
+:is([data-theme="dark"],[data-theme="amber"]) .room{border-color:var(--line)}
+
+/* =====================================================================
+   รูปแบบหน้าจอ (Layout) 4 แบบ — เลือกในหน้า "ตั้งค่า" (ใช้ร่วมกับธีมสีแบบไหนก็ได้)
+   A เมนูข้าง+การ์ด (เดิม) · B เมนูบน+ตาราง · C แท็บล่าง+วงแหวน · D แยกซ้าย-ขวา
+   ===================================================================== */
+.lay{text-align:left;padding:12px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer}
+.lay.sel{border-color:var(--brand)}
+.lay b{display:block;font-size:14px;font-weight:600;margin-bottom:3px}
+.lay small{color:var(--muted);font-size:12px}
+
+/* B : ตาราง */
+.tblwrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th{background:var(--bg);font-size:13px;padding:12px 14px;white-space:nowrap}
+.tbl td{padding:14px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .lnk{color:var(--ink);font-weight:600;text-decoration:none}.tbl .lnk:hover{color:var(--brand)}
+
+/* C : วงแหวนอุณหภูมิ */
+.ringcard{display:flex;align-items:center;gap:16px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px;text-decoration:none;color:inherit}
+.rinfo{flex:1;min-width:0}
+.rtrack{fill:none;stroke:var(--line);stroke-width:9}
+.rarc{fill:none;stroke:var(--off);stroke-width:9;stroke-linecap:round}
+.ringcard.on .rarc{stroke:var(--on)}.ringcard.offline .rarc{stroke:var(--offline)}
+.rtemp{font-family:'IBM Plex Mono',monospace;font-size:26px;font-weight:500;fill:var(--ink)}
+.rsub{font-size:12px;fill:var(--muted)}
+.ringcard .times{margin-top:8px;padding-top:8px}
+
+/* D : แยกซ้าย-ขวา */
+.split{display:grid;grid-template-columns:290px 1fr;gap:18px;align-items:start}
+.mlist{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line);border-left:4px solid transparent;cursor:pointer}
+.mrow:last-child{border-bottom:0}
+.mrow.sel{background:var(--bg);border-left-color:var(--brand)}
+.mrow b{display:block;font-size:15px}.mrow small{color:var(--muted);font-size:13px}
+@media(max-width:800px){.split{grid-template-columns:1fr}.tbl .hide-m{display:none}}
+
+/* เมนูแบบต่างๆ */
+@media(min-width:801px){
+ [data-layout="top"] #app{display:block}
+ [data-layout="top"] .side{position:sticky;top:0;z-index:20;width:100%;height:auto;flex-direction:row;align-items:center;gap:2px;padding:0 24px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}
+ [data-layout="top"] .brand{display:flex;align-items:baseline;gap:8px;padding:0 28px 0 0;white-space:nowrap}
+ [data-layout="top"] .brand b{font-size:17px}
+ [data-layout="top"] .grp{display:none}
+ [data-layout="top"] .side a{border-left:0;border-bottom:3px solid transparent;border-radius:0;padding:18px 9px;gap:7px;font-size:14px;margin:0;white-space:nowrap}
+ [data-layout="top"] .side a .dot{margin-left:2px}
+ [data-layout="top"] .side a.active{background:transparent;border-bottom-color:var(--brand)}
+ [data-layout="top"] .main{max-width:1180px;margin:0 auto;padding:28px 24px}
+}
+[data-layout="tabs"] .mbar,[data-layout="tabs"] .scrim{display:none!important}
+[data-layout="tabs"] .side{position:fixed;inset:auto 0 0 0;width:100%;height:auto;transform:none;flex-direction:row;justify-content:space-around;gap:0;padding:4px 2px calc(4px + env(safe-area-inset-bottom,0px));z-index:30;overflow:visible;border-right:0;border-top:1px solid var(--line)}
+[data-layout="tabs"] .brand,[data-layout="tabs"] .grp,[data-layout="tabs"] .dot{display:none}
+[data-layout="tabs"] .side a{flex:1;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;margin:0;font-size:11px;text-align:center;border-left:0;border-radius:0;border-top:3px solid transparent}
+[data-layout="tabs"] .side a.active{background:transparent;border-top-color:var(--brand)}
+[data-layout="tabs"] .main{max-width:760px;margin:0 auto;padding:20px 16px 100px}
+[data-layout="tabs"] #content{padding:0}
+
+/* =====================================================================
+   แถบสถานะ ESP32 (ใต้หัวเรื่องของทุกหน้า) + หน้ารายงานรายเดือน + การพิมพ์ A4
+   ===================================================================== */
+.espbar{border-radius:8px;padding:9px 14px;margin:-8px 0 18px;font-size:14px;line-height:1.6}
+.espbar small{display:block;font-size:12px;opacity:.85}
+.espbar.ok{background:var(--on-s);color:var(--on)}
+.espbar.down{background:var(--off-s);color:var(--off);border:1px solid var(--off)}
+.espbar.demo{background:var(--offline-s);color:var(--muted)}
+
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.mchip{padding:8px 14px;border-radius:8px;font-size:14px}
+.mchip.sel{background:var(--brand);border-color:var(--brand);color:#fff}
+.paper{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.paper h3{margin:18px 0 8px;font-size:16px;padding-left:9px;border-left:5px solid var(--brand)}
+.rhead{background:#0f1c24;color:#fff;border-radius:6px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.rhead b{font-size:18px;display:block;letter-spacing:.5px}.rhead small{color:#6fb4d3;letter-spacing:2px}
+.rhead .r{text-align:right;font-size:13px;line-height:1.6}
+.tag{display:inline-block;background:#f59e0b;color:#1a1c1f;font-weight:bold;padding:1px 8px;border-radius:3px;font-size:12px}
+.rt{width:100%;border-collapse:collapse;font-size:14px}
+.rt th{background:#0f1c24;color:#fff;padding:8px;text-align:center;border:1px solid #0f1c24}
+.rt td{padding:7px 8px;text-align:center;border:1px solid var(--line)}.rt td.l{text-align:left}
+.rt tr:nth-child(even) td{background:var(--bg)}.rt tr.we td{background:rgba(245,158,11,.12)}
+.rt tr.tot td{background:var(--on-s);font-weight:bold}
+.dl{background:none;border:0;padding:0;color:var(--brand);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
+.sm{font-size:13px;line-height:1.6}.mut{color:var(--muted)}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dc{border:1px solid var(--line);border-radius:6px;padding:8px 10px;break-inside:avoid}.dc.idle{opacity:.7}
+.ch{margin-bottom:6px;font-size:14px}
+.tl{position:relative;height:11px;background:var(--line);border-radius:2px}
+.tl i{position:absolute;top:0;height:11px;background:var(--brand);border-radius:2px}
+.ax{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin:1px 0 4px}
+.printonly{display:none}
+@media(max-width:800px){.rt{font-size:12px}.rt th,.rt td{padding:5px 4px}.dgrid{grid-template-columns:1fr}.rhead{flex-direction:column;align-items:flex-start}.rhead .r{text-align:left}}
+@media print{
+  @page{size:A4;margin:12mm}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html[data-theme]{--bg:#fff;--card:#fff;--ink:#10242b;--muted:#5b6f77;--line:#cfd8dc;--brand:#0b6e99;--on:#14935a;--on-s:#e3f1f5;--off:#c8433f;--off-s:#fdeaea}
+  body{background:#fff;color:#10242b;font-size:11pt}
+  .side,.mbar,.scrim,.noprint,.espbar,.top,.back{display:none!important}
+  .main,#content{padding:0!important;max-width:none!important}
+  .paper{border:0;padding:0}.printonly{display:block}.pgbreak{page-break-before:always}
+  .rt{font-size:10pt}.rt tr{break-inside:avoid}.rt td,.rt th{padding:3px 6px!important}.rt td.sm{white-space:nowrap}.dgrid{grid-template-columns:1fr 1fr!important}.rhead{flex-direction:row!important;align-items:center!important}.rhead .r{text-align:right!important}
+}
+
+/* แถบเลือกเดือน/แอร์ในหน้ารายงาน: ติดอยู่ด้านบนตอนเลื่อนหน้า ไม่ต้องเลื่อนกลับขึ้นไปเปลี่ยนแอร์ */
+.rbar{position:sticky;top:0;z-index:15;display:flex;gap:6px;align-items:center;background:var(--bg);padding:8px 0;margin-bottom:6px}
+.rbar select{width:108px;flex:none;font:inherit;font-size:14px;padding:9px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.rbar .mchip{flex:1;padding:9px 4px;font-size:13px;text-align:center}
+@media(max-width:800px){.rbar{top:calc(60px + env(safe-area-inset-top,0px));margin:0 -14px 6px;padding:8px 14px}[data-layout="tabs"] .rbar{top:0}}
+
+/* มือถือ: ซ่อนคอลัมน์รอบเปิด-ปิดในตารางรายวัน (แตะวันที่เพื่อดูรายละเอียดแทน) */
+@media screen and (max-width:800px){.dtb tr>*:nth-child(4),.dtb tr>*:nth-child(8){display:none}}
+
+/* กราฟ SVG + หน้าหลักแบบกระชับ (พอดีจอเดียวบนมือถือ) */
+.chart{width:100%;height:auto;display:block;margin-top:2px}
+.chart text{fill:var(--muted);font-size:11px}
+.chart .bar{fill:var(--brand);opacity:.5}.chart .bar.hi{opacity:1}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .ln{fill:none;stroke:var(--brand);stroke-width:2;stroke-linejoin:round}
+.chart .lim{stroke:var(--off);stroke-dasharray:4 3;stroke-width:1}
+.chart .shade{fill:var(--on);opacity:.14}
+.alerts summary{cursor:pointer;list-style:none}.alerts summary::-webkit-details-marker{display:none}
+details.alerts[open] summary{margin-bottom:6px}
+@media(max-width:800px){
+  .homepg .top{margin-bottom:10px}.homepg .top p,.homepg .chip{display:none}.homepg .top h1{font-size:20px}
+  .homepg .espbar{margin:-4px 0 10px;padding:7px 12px;font-size:13px}
+  .homepg .alerts{padding:8px 12px;margin-bottom:10px;font-size:13px}
+  .homepg .stats{grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+  .homepg .stat{padding:8px 4px;text-align:center}.homepg .stat span{font-size:11px}.homepg .stat strong{font-size:20px}
+  .homepg .room-btn{padding:10px 14px;margin-bottom:10px}.homepg .room-btn small{display:none}
+  .split>div:last-child{display:none}.mrow{padding:12px 14px}
+}
+
+/* =====================================================================
+   หน้าหลักบนมือถือ: วางให้พอดีเต็มจอ ไม่ต้องเลื่อน (แตะการ์ดแอร์เพื่อเข้าไปดูรายละเอียด)
+   ===================================================================== */
+.mrow .mt{font-family:'IBM Plex Mono',monospace;font-size:30px;font-weight:500;line-height:1;white-space:nowrap}
+.mrow .mt small{font-size:14px;color:var(--muted);margin-left:2px}
+.mrow .mn{flex:1;min-width:0}.mrow .mn small{display:block;margin-top:5px}
+.mrow .go{color:var(--muted);font-size:22px;line-height:1}
+@media(min-width:801px){.mrow .go{display:none}.mrow{gap:12px}}
+@media(max-width:800px){
+  body.fit{overflow:hidden}
+  body.fit #content{height:calc(100vh - 60px - env(safe-area-inset-top,0px));height:calc(100dvh - 60px - env(safe-area-inset-top,0px));padding:10px 14px 12px}
+  body.fit .homepg{height:100%;display:flex;flex-direction:column;min-height:0}
+  .homepg>*{flex:none}
+  .homepg .split,.homepg .grid,.homepg .rings,.homepg .tblwrap{flex:1 1 0;min-height:0}
+  .homepg .split{display:flex;flex-direction:column}
+  .homepg .mlist{flex:1 1 0;min-height:0;display:flex;flex-direction:column;overflow:auto}
+  .homepg .mrow{flex:1 1 0;min-height:52px;gap:10px;padding:8px 14px}
+  .homepg .grid{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:8px}
+  .homepg .ac{padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;min-height:0}
+  .homepg .ac .temp{font-size:34px;margin:4px 0}.homepg .ac .meta{font-size:11px;gap:2px 8px}.homepg .ac .times{display:none}
+  .homepg .ac-head h2{font-size:16px}.homepg .pill{padding:3px 8px;font-size:11px}
+  .homepg .rings{display:grid;grid-template-rows:repeat(4,1fr);gap:8px}
+  .homepg .ringcard{margin:0;padding:6px 12px;min-height:0}.homepg .ringcard svg{width:78px;height:78px}
+  .homepg .tbl{height:100%}
+}
+
+/* รูปแบบ C (แท็บล่าง ไม่มีแถบบน): หักความสูงแถบแท็บล่างแทน */
+@media(max-width:800px){[data-layout="tabs"] body.fit #content{height:calc(100vh - 72px - env(safe-area-inset-bottom,0px));height:calc(100dvh - 72px - env(safe-area-inset-bottom,0px));padding:12px 14px 8px}}
+
+@media(max-width:800px){[data-layout="tabs"] body.fit .main{padding:0}}
+</style></head>
+<body><div id="app"></div>
+<script>const ROOM_HTML = "<!doctype html><html data-theme=\"light\"><head><meta charset=utf8><meta name=viewport content=\"width=device-width,initial-scale=1,viewport-fit=cover\"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}<\/style><\/head><body>\n<title>โมเดลห้องเรียน 3D<\/title>\n<meta name=\"claude:viewport-fit-sides\" content=\"cover\">\n<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap\">\n<style>\n/* Layout: one-screen viewer. Slim header, 3D stage fills the middle, view and display controls sit underneath. */\n:root{\n  --font:'IBM Plex Sans Thai',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;\n  --bg:#e9edeb; --stage:#dfe6e3; --panel:#f7f9f8; --fg:#18211f; --muted:#56655f; --line:#c5cecb;\n  --accent:#c4352c; --teal:#12706d; --warm:#9a5418; --blue:#2a5bc0;\n  --floor:#cfd7d4; --ground:#b9c3bf; --pad:#a4afab; --wall:#f3f6f5; --column:#141516; --edge:#1b2523;\n  --unit:#f4f6f5; --cond:#c9d2cf; --door:#b9946a; --desk:#e3e8e6;\n}\n@media (prefers-color-scheme: dark){\n  :root:not([data-theme=\"light\"]){\n    --bg:#0e1413; --stage:#141c1b; --panel:#1a2423; --fg:#e5eeeb; --muted:#92a39e; --line:#2d3a37;\n    --accent:#ff7468; --teal:#5fd0cb; --warm:#f0a766; --blue:#7aa5ff;\n    --floor:#27312f; --ground:#1d2624; --pad:#33403d; --wall:#a9bab5; --column:#050606; --edge:#d3dfdb;\n    --unit:#e4ebe8; --cond:#8f9d99; --door:#8c6c48; --desk:#9fb0ab; color-scheme:dark;\n  }\n}\n:root[data-theme=\"dark\"]{\n  --bg:#0e1413; --stage:#141c1b; --panel:#1a2423; --fg:#e5eeeb; --muted:#92a39e; --line:#2d3a37;\n  --accent:#ff7468; --teal:#5fd0cb; --warm:#f0a766; --blue:#7aa5ff;\n  --floor:#27312f; --ground:#1d2624; --pad:#33403d; --wall:#a9bab5; --column:#050606; --edge:#d3dfdb;\n  --unit:#e4ebe8; --cond:#8f9d99; --door:#8c6c48; --desk:#9fb0ab; color-scheme:dark;\n}\nhtml{height:100%;box-sizing:border-box}\nbody{height:100%;margin:0;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;\n  padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));\n  background:var(--bg);color:var(--fg);font-family:var(--font)}\nheader{display:flex;flex-direction:column;gap:2px}\nh1{margin:0;font-size:1.1rem;font-weight:600;text-wrap:balance}\nheader p{margin:0;font:400 .72rem/1.5 var(--mono);color:var(--muted)}\n#stage{position:relative;flex:1;min-height:260px;border:1px solid var(--line);border-radius:10px;background:var(--stage);overflow:hidden}\n#stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-3px}\n#stage canvas:active{cursor:grabbing}\n#tags{position:absolute;inset:0;overflow:hidden;pointer-events:none}\n.tag{position:absolute;left:0;top:0;font:500 11px/1 var(--mono);padding:3px 6px;border-radius:4px;white-space:nowrap;\n  background:var(--panel);color:var(--fg);border:1px solid var(--line)}\n.t-air{color:var(--teal);border-color:var(--teal)} .t-red{color:var(--accent);border-color:var(--accent)}\n.t-warm{color:var(--warm);border-color:var(--warm)} .t-blue{color:var(--blue);border-color:var(--blue)}\n.t-dim{background:none;border-color:transparent;color:var(--muted)}\n.hint{position:absolute;left:10px;bottom:8px;font:400 11px/1.4 var(--mono);color:var(--muted);pointer-events:none}\n.fallback{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--muted)}\n.dock{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}\n.seg{display:flex;gap:6px;max-width:100%;overflow-x:auto;padding-bottom:2px}\n.seg button{font:inherit;font-size:.85rem;padding:7px 12px;border-radius:8px;border:1px solid var(--line);\n  background:var(--panel);color:var(--fg);cursor:pointer;white-space:nowrap}\n.seg button[aria-pressed=\"true\"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}\n.toggles{display:flex;flex-wrap:wrap;gap:6px 14px}\n.toggles label{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;cursor:pointer}\n.toggles input{accent-color:var(--accent);width:16px;height:16px;margin:0}\nbutton:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--accent)}\n.embed header{display:none}  /* ตอนฝังในแอป ซ่อนหัวเรื่องซ้ำ */\n<\/style>\n\n<header>\n  <h1>ห้องเรียน 3 มิติ<\/h1>\n  <p>กว้าง ≈ 8 ม. (ในแบบ 7–9 ม.) · ลึก 5 ม. · สูง 3 ม. (สมมติ) · แอร์แขวนเพดาน 4 ตัว · เสา 3 ต้นคร่อมผนัง<\/p>\n<\/header>\n<div id=\"stage\">\n  <div id=\"tags\"><\/div>\n  <div class=\"hint\">ลากเพื่อหมุน · บีบหรือเลื่อนล้อเพื่อซูม · เส้นตาราง 1 ม.<\/div>\n<\/div>\n<nav class=\"dock\" aria-label=\"ตัวควบคุมมุมมอง\">\n  <div class=\"seg\" role=\"group\" aria-label=\"มุมมอง\">\n    <button type=\"button\" data-view=\"iso\" aria-pressed=\"true\">มุมเฉียง<\/button>\n    <button type=\"button\" data-view=\"plan\" aria-pressed=\"false\">แปลนจากด้านบน<\/button>\n    <button type=\"button\" data-view=\"front\" aria-pressed=\"false\">มองเข้าหาแอร์<\/button>\n    <button type=\"button\" data-view=\"side\" aria-pressed=\"false\">ขนานผนัง (เบรกเกอร์)<\/button>\n    <button type=\"button\" data-view=\"out\" aria-pressed=\"false\">ด้านนอกผนัง<\/button>\n  <\/div>\n  <div class=\"toggles\">\n    <label for=\"t-tags\"><input id=\"t-tags\" type=\"checkbox\" checked>ป้ายชื่อ<\/label>\n    <label for=\"t-ceil\"><input id=\"t-ceil\" type=\"checkbox\" checked>เพดาน<\/label>\n    <label for=\"t-solid\"><input id=\"t-solid\" type=\"checkbox\">ผนังทึบ<\/label>\n    <label for=\"t-grid\"><input id=\"t-grid\" type=\"checkbox\" checked>ตาราง<\/label>\n  <\/div>\n<\/nav>\n\n<script src=\"https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js\"><\/script>\n<script>\n(function(){\n  var T=window.THREE, stage=document.getElementById('stage');\n  if(window.self!==window.top) document.documentElement.classList.add('embed');\n  if(!T){stage.insertAdjacentHTML('beforeend','<div class=\"fallback\">โหลดตัวแสดงผล 3 มิติไม่สำเร็จ ลองรีเฟรชหน้านี้<\/div>');return;}\n  var renderer;\n  try{renderer=new T.WebGLRenderer({antialias:true,alpha:true});}\n  catch(e){stage.insertAdjacentHTML('beforeend','<div class=\"fallback\">อุปกรณ์นี้ไม่รองรับ WebGL จึงแสดงภาพ 3 มิติไม่ได้<\/div>');return;}\n  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));\n  var cv=renderer.domElement; cv.tabIndex=0; cv.setAttribute('aria-label','ภาพ 3 มิติของห้องเรียน ใช้ลูกศรเพื่อหมุน');\n  stage.prepend(cv);\n\n  /* ---- dimensions in metres (x along the air wall, y up, z from the air wall into the room) ---- */\n  var W=8,D=5,H=3,WT=0.15,FY=0.04;\n  var AX=[1.155,2.80,4.46,6.51];          // indoor units\n  var CX=[2.09,3.74,5.65];                // black columns; col 1 and 3 carry the breakers\n  var COLW=0.45,COLD=0.6;                 // column footprint, centred on the wall's inner face line (z=0)\n  var DOORS=[2.28,6.63],DW=0.9,DH=2.1;\n\n  var scene=new T.Scene(), camera=new T.PerspectiveCamera(38,1,0.1,200);\n  scene.add(new T.HemisphereLight(0xffffff,0x9aa7a3,0.72));\n  var sun=new T.DirectionalLight(0xffffff,0.5); sun.position.set(-4,10,8); scene.add(sun);\n  var root=new T.Group(); scene.add(root);\n\n  function mk(o){return new T.MeshLambertMaterial(o||{});}\n  var wm={top:mk({transparent:true,depthWrite:false}),bottom:mk({transparent:true,depthWrite:false}),\n          left:mk({transparent:true,depthWrite:false}),right:mk({transparent:true,depthWrite:false})};\n  var M={floor:mk(),ground:mk(),pad:mk(),col:mk(),unit:mk(),cond:mk(),breaker:mk(),wire:mk(),sdesk:mk(),tdesk:mk(),\n    door:mk({transparent:true}),ceil:mk({transparent:true,depthWrite:false,side:T.DoubleSide}),\n    slot:mk({color:0x2a3331}),leg:mk({color:0x3a4442}),copper:mk({color:0xc47a3a}),\n    grille:mk({color:0x2a3331,side:T.DoubleSide})};\n  var EM=new T.LineBasicMaterial({transparent:true,opacity:0.5});\n  var GM=new T.LineBasicMaterial({transparent:true,opacity:0.2});\n  var DM=new T.LineBasicMaterial();\n  var css=function(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();};\n  function theme(){\n    M.floor.color.set(css('--floor')); M.ground.color.set(css('--ground')); M.pad.color.set(css('--pad'));\n    M.col.color.set(css('--column')); M.unit.color.set(css('--unit')); M.cond.color.set(css('--cond'));\n    M.breaker.color.set(css('--accent')); M.wire.color.set(css('--accent')); M.door.color.set(css('--door'));\n    M.tdesk.color.set(css('--blue')); M.sdesk.color.set(css('--desk')); M.ceil.color.set(css('--wall'));\n    for(var k in wm) wm[k].color.set(css('--wall'));\n    EM.color.set(css('--edge')); GM.color.set(css('--edge')); DM.color.set(css('--muted'));\n  }\n\n  function box(w,h,d,x,y,z,mat,edge,parent){\n    var g=new T.BoxGeometry(w,h,d), m=new T.Mesh(g,mat); m.position.set(x,y,z);\n    if(edge) m.add(new T.LineSegments(new T.EdgesGeometry(g),EM));\n    (parent||root).add(m); return m;\n  }\n  function lines(pts,mat){\n    var g=new T.BufferGeometry().setFromPoints(pts.map(function(p){return new T.Vector3(p[0],p[1],p[2]);}));\n    var l=new T.LineSegments(g,mat); root.add(l); return l;\n  }\n  function tube(pts,r,mat){\n    var path=new T.CurvePath();\n    for(var i=0;i<pts.length-1;i++) path.add(new T.LineCurve3(new T.Vector3(pts[i][0],pts[i][1],pts[i][2]),new T.Vector3(pts[i+1][0],pts[i+1][1],pts[i+1][2])));\n    root.add(new T.Mesh(new T.TubeGeometry(path,160,r,6,false),mat));\n  }\n\n  /* ---- ground, floor, grid ---- */\n  box(30,0.04,22,W/2,-0.02,D/2,M.ground);\n  box(W,FY,D,W/2,FY/2,D/2,M.floor);\n  var gp=[],i,j;\n  for(i=1;i<W;i++) gp.push([i,FY+0.005,0],[i,FY+0.005,D]);\n  for(i=1;i<D;i++) gp.push([0,FY+0.005,i],[W,FY+0.005,i]);\n  var grid=lines(gp,GM);\n\n  /* ---- walls (air wall at z<0, door wall at z>D), ceiling ---- */\n  box(W+2*WT,H,WT,W/2,H/2,-WT/2,wm.top,true);\n  box(WT,H,D,-WT/2,H/2,D/2,wm.left,true);\n  box(WT,H,D,W+WT/2,H/2,D/2,wm.right,true);\n  var bz=D+WT/2,x0=-WT;\n  function seg(a,b){box(b-a,H,WT,(a+b)/2,H/2,bz,wm.bottom,true);}\n  DOORS.forEach(function(d){\n    seg(x0,d-DW/2); x0=d+DW/2;\n    box(DW,H-DH,WT,d,DH+(H-DH)/2,bz,wm.bottom,true);\n    box(DW-0.04,DH-0.04,0.04,d,DH/2+0.01,bz,M.door,true);\n    box(0.03,0.14,0.05,d+DW/2-0.12,1.0,bz+0.04,M.copper);\n  });\n  seg(x0,W+WT);\n  var ceil=new T.Mesh(new T.PlaneGeometry(W+2*WT,D+2*WT),M.ceil);\n  ceil.rotation.x=Math.PI/2; ceil.position.set(W/2,H,D/2); root.add(ceil);\n\n  /* ---- columns straddling the wall ---- */\n  CX.forEach(function(cx){box(COLW,H,COLD,cx,H/2,0,M.col,true);});\n\n  /* ---- ceiling-suspended indoor units, outdoor condensers behind each one ---- */\n  AX.forEach(function(ax){\n    box(0.85,0.25,0.45,ax,2.7,0.245,M.unit,true);\n    box(0.7,0.01,0.08,ax,2.575,0.36,M.slot);\n    [-0.38,0.38].forEach(function(dx){[0.08,0.42].forEach(function(z){box(0.015,0.175,0.015,ax+dx,2.9125,z,M.leg);});});\n    box(0.95,0.06,0.5,ax,0.03,-0.445,M.pad);\n    box(0.8,0.62,0.35,ax,0.37,-0.445,M.cond,true);\n    var gr=new T.Mesh(new T.CircleGeometry(0.22,32),M.grille); gr.position.set(ax,0.4,-0.622); root.add(gr);\n    var hub=new T.Mesh(new T.CircleGeometry(0.05,20),M.cond); hub.position.set(ax,0.4,-0.623); root.add(hub);\n    [0.16,0.24].forEach(function(o){tube([[ax+o,2.7,0.03],[ax+o,2.7,-0.445],[ax+o,0.68,-0.445]],0.02,M.copper);});\n  });\n\n  /* ---- breakers on the side face of columns 1 and 3, wired to their two units ---- */\n  [0,2].forEach(function(ci){\n    var cx=CX[ci];\n    [0,1].forEach(function(k){\n      var z=k?0.23:0.10, ux=AX[ci===0?k:2+k], yr=k?2.86:2.92, zr=k?0.42:0.36, dx=cx-(k?0.26:0.28);\n      box(0.07,0.15,0.09,cx-COLW/2-0.035,1.6,z,M.breaker,true);\n      box(0.02,0.04,0.03,cx-COLW/2-0.08,1.62,z,M.unit);\n      tube([[ux,2.825,zr],[ux,yr,zr],[dx,yr,zr],[dx,yr,z],[dx,1.69,z]],0.012,M.wire);\n    });\n  });\n\n  /* ---- furniture ---- */\n  var legG=new T.BoxGeometry(0.04,1,0.04);\n  function table(x,z,w,d,topY,mat,edge,corners){\n    box(w,0.04,d,x,topY-0.02,z,mat,edge);\n    var lh=topY-0.04-FY;\n    (corners||[[-1,-1],[1,-1],[-1,1],[1,1]]).forEach(function(c){\n      var l=new T.Mesh(legG,M.leg); l.scale.y=lh; l.position.set(x+c[0]*(w/2-0.035),FY+lh/2,z+c[1]*(d/2-0.035)); root.add(l);\n    });\n  }\n  table(1.1,4.175,0.6,1.45,0.75,M.tdesk,true);                 // teacher desk: main run along the left wall\n  table(0.6,3.70,0.4,0.5,0.75,M.tdesk,true,[[-1,-1],[-1,1]]);   // and its return toward the wall\n  var DXS=[2.05,3.3,4.55,5.8];\n  for(i=0;i<5;i++) for(j=0;j<4;j++) table(DXS[j],1.45+i*0.675,0.55,0.4,0.72,M.sdesk,false);\n\n  /* ---- dimension lines ---- */\n  lines([[0,0.05,D+0.5],[W,0.05,D+0.5],[0,0.05,D+0.4],[0,0.05,D+0.6],[W,0.05,D+0.4],[W,0.05,D+0.6],\n         [W+0.5,0.05,0],[W+0.5,0.05,D],[W+0.4,0.05,0],[W+0.6,0.05,0],[W+0.4,0.05,D],[W+0.6,0.05,D]],DM);\n\n  /* ---- labels ---- */\n  var tags=[],layer=document.getElementById('tags');\n  function tag(text,cls,x,y,z,max){\n    var el=document.createElement('span'); el.className='tag '+cls; el.textContent=text; layer.appendChild(el);\n    tags.push({el:el,p:new T.Vector3(x,y,z),max:max||0});\n  }\n  AX.forEach(function(a,n){tag('Air '+(n+1),'t-air',a,3.12,0.25);tag('คอยล์ร้อน '+(n+1),'t-warm',a,0.82,-0.445,12);});\n  /* ---- รับสถานะแอร์สดจากแอป SMART AC MONITOR แล้วอัปเดตป้าย Air 1-4 (เขียว=เปิด แดง=ปิด เทา=ออฟไลน์) ---- */\n  var airEls=[0,2,4,6].map(function(k){return tags[k].el;});\n  window.addEventListener('message',function(e){\n    var d=e.data; if(!d||d.type!=='ac') return;\n    d.acs.forEach(function(a,n){\n      var el=airEls[n]; if(!el) return;\n      el.className='tag '+(a.state==='on'?'t-air':a.state==='off'?'t-red':'t-dim');\n      el.textContent='Air '+(n+1)+' · '+(a.state==='on'?'เปิด':a.state==='off'?'ปิด':'ออฟไลน์')+(a.temp!=null?' '+a.temp.toFixed(1)+'°':'');\n    });\n  });\n  CX.forEach(function(c,n){tag('เสา '+(n+1),'',c,3.12,0,0);});\n  [0,2].forEach(function(ci){\n    tag('B1 → Air '+(ci+1),'t-red',CX[ci]-0.3,1.95,0.10,6);\n    tag('B2 → Air '+(ci+2),'t-red',CX[ci]-0.3,1.4,0.23,6);\n  });\n  tag('โต๊ะอาจารย์','t-blue',1.1,0.95,4.2);\n  tag('โต๊ะนักเรียน 20 ตัว','',3.93,1.0,2.8);\n  DOORS.forEach(function(d){tag('ประตู','',d,2.2,D+WT);});\n  tag('≈ 8 ม. (7–9 ม.)','t-dim',W/2,0.05,D+0.55);\n  tag('5 ม.','t-dim',W+0.55,0.05,D/2);\n  tag('สูง 3 ม. (สมมติ)','t-dim',-0.3,H,0);\n\n  /* ---- camera: smoothed orbit around a target ---- */\n  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;\n  var P={\n    iso:{t:[4,1.2,2.5],yaw:0.55,pitch:0.5,dist:13.5,w:11},\n    plan:{t:[4,0,2.5],yaw:0,pitch:1.55,dist:11,w:9.6},\n    front:{t:[4,1.4,0],yaw:0,pitch:0.05,dist:10.5,w:10},\n    side:{t:[2.09,1.6,0.12],yaw:-1.5708,pitch:0.04,dist:3.4,w:1.9},\n    out:{t:[4,1.3,-0.4],yaw:3.1416,pitch:0.16,dist:10.5,w:10}\n  };\n  var st={tx:4,ty:1.2,tz:2.5,yaw:0.55,pitch:0.5,dist:13.5}, goal=Object.assign({},st), cur='iso', moved=false;\n  var btns=Array.prototype.slice.call(document.querySelectorAll('[data-view]'));\n  function mark(n){btns.forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.view===n));});}\n  function setGoal(n,instant){\n    var p=P[n]; cur=n; moved=false; mark(n);\n    var d=Math.max(p.dist,p.w/(0.6887*camera.aspect)), y=p.yaw;\n    y+=Math.PI*2*Math.round((st.yaw-y)/(Math.PI*2));\n    goal.tx=p.t[0]; goal.ty=p.t[1]; goal.tz=p.t[2]; goal.yaw=y; goal.pitch=p.pitch; goal.dist=d;\n    if(instant||reduce) Object.assign(st,goal);\n  }\n  btns.forEach(function(b){b.addEventListener('click',function(){setGoal(b.dataset.view);});});\n  function userMoved(){moved=true;mark('');}\n  var clamp=function(v,a,b){return Math.max(a,Math.min(b,v));};\n  var ptrs=new Map(),pd=0;\n  function pinch(){var a=Array.from(ptrs.values());return a.length<2?0:Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);}\n  cv.addEventListener('pointerdown',function(e){cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);pd=pinch();});\n  cv.addEventListener('pointermove',function(e){\n    var p=ptrs.get(e.pointerId); if(!p) return;\n    if(ptrs.size===1){goal.yaw-=(e.clientX-p[0])*0.008;goal.pitch=clamp(goal.pitch+(e.clientY-p[1])*0.006,0.02,1.55);}\n    ptrs.set(e.pointerId,[e.clientX,e.clientY]);\n    if(ptrs.size===2){var d=pinch();if(pd&&d)goal.dist=clamp(goal.dist*pd/d,1.5,40);pd=d;}\n    userMoved();\n  });\n  function up(e){ptrs.delete(e.pointerId);pd=pinch();}\n  cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);\n  cv.addEventListener('wheel',function(e){e.preventDefault();goal.dist=clamp(goal.dist*Math.exp(e.deltaY*0.001),1.5,40);userMoved();},{passive:false});\n  cv.addEventListener('keydown',function(e){\n    var k=e.key,h=true;\n    if(k==='ArrowLeft')goal.yaw+=0.12; else if(k==='ArrowRight')goal.yaw-=0.12;\n    else if(k==='ArrowUp')goal.pitch=clamp(goal.pitch+0.08,0.02,1.55); else if(k==='ArrowDown')goal.pitch=clamp(goal.pitch-0.08,0.02,1.55);\n    else if(k==='+'||k==='=')goal.dist=clamp(goal.dist*0.9,1.5,40); else if(k==='-')goal.dist=clamp(goal.dist/0.9,1.5,40);\n    else h=false;\n    if(h){e.preventDefault();userMoved();}\n  });\n\n  /* ---- display toggles ---- */\n  var on={tags:true,ceil:true,solid:false};\n  document.getElementById('t-tags').addEventListener('change',function(e){on.tags=e.target.checked;});\n  document.getElementById('t-ceil').addEventListener('change',function(e){on.ceil=e.target.checked;});\n  document.getElementById('t-solid').addEventListener('change',function(e){on.solid=e.target.checked;});\n  document.getElementById('t-grid').addEventListener('change',function(e){grid.visible=e.target.checked;});\n\n  /* ---- per frame ---- */\n  var v=new T.Vector3(),keys=['tx','ty','tz','yaw','pitch','dist'];\n  function frame(){\n    var f=reduce?1:0.14,k;\n    for(k=0;k<keys.length;k++) st[keys[k]]+=(goal[keys[k]]-st[keys[k]])*f;\n    var cp=Math.cos(st.pitch);\n    camera.position.set(st.tx+st.dist*cp*Math.sin(st.yaw),st.ty+st.dist*Math.sin(st.pitch),st.tz+st.dist*cp*Math.cos(st.yaw));\n    camera.lookAt(st.tx,st.ty,st.tz);\n    var p=camera.position,base=on.solid?0.95:0.34,ghost=0.06;\n    wm.top.opacity=base;\n    wm.bottom.opacity=p.z>D+WT?ghost:base; M.door.opacity=p.z>D+WT?0.12:1;\n    wm.left.opacity=p.x<-WT?ghost:base; wm.right.opacity=p.x>W+WT?ghost:base;\n    ceil.visible=on.ceil; M.ceil.opacity=p.y>H?0.03:0.14;\n    renderer.render(scene,camera);\n    var w=stage.clientWidth,h=stage.clientHeight;\n    for(k=0;k<tags.length;k++){\n      var t=tags[k]; v.copy(t.p).project(camera);\n      var show=on.tags&&v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05&&(!t.max||st.dist<t.max);\n      t.el.hidden=!show;\n      if(show) t.el.style.transform='translate('+((v.x*0.5+0.5)*w)+'px,'+((-v.y*0.5+0.5)*h)+'px) translate(-50%,-125%)';\n    }\n    requestAnimationFrame(frame);\n  }\n\n  new ResizeObserver(function(){\n    var w=stage.clientWidth,h=stage.clientHeight; if(!w||!h) return;\n    renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();\n    if(!moved) setGoal(cur);\n  }).observe(stage);\n\n  theme();\n  if(window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);\n  new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});\n  camera.aspect=Math.max(0.3,stage.clientWidth/Math.max(1,stage.clientHeight));\n  setGoal('iso',true);\n  requestAnimationFrame(frame);\n})();\n<\/script>\n\n<\/body><\/html>";
+/* =====================================================================
+   SMART AC MONITOR : ไฟล์กลาง (ทุกหน้าเรียกใช้ไฟล์นี้)
+   1) ตั้งค่า  2) ดึงข้อมูลจาก ESP32  3) บันทึกค่า/เวลาเปิด-ปิดแอร์  4) วาดหน้าจอ
+   ===================================================================== */
+
+// รายชื่อแอร์ (อยากเปลี่ยนชื่อห้อง แก้ตรงนี้)
+/* =====================================================================
+   แผนที่ไฟล์นี้ (config.js) — ทุกหน้าเว็บเรียกใช้ไฟล์นี้ไฟล์เดียว
+   1) ตั้งค่า/ค่าเริ่มต้น        CONFIG, DEFAULTS, FIREBASE_URL, KEEP_DAYS
+   2) เก็บข้อมูลในเครื่อง        store, S()  (S() = อ่านค่าตั้งค่าปัจจุบัน)
+   3) ธีมสี + รูปแบบหน้าจอ        THEMES, LAYOUTS (เลือกในหน้าตั้งค่า)
+   4) สถานะ ESP32 + Firebase     ESP, fbBase(), espBar()
+   5) ดึงข้อมูลสด                loadAll()  [Firebase / ESP32 ตรง / สาธิต]
+   6) บันทึกเปิด-ปิดและค่า        track(), syncEvents()
+   7) วาดหน้าจอ                  shell(), viewHome(), viewAC(), fillReadings() ...
+   8) รายงานรายเดือน             reportPage(), buildMonth(), ดาวน์โหลด PDF/Word/CSV
+   9) หน้าตั้งค่า                 viewSettings()
+  10) เริ่มทำงาน                 boot()  (อยู่ท้ายไฟล์)
+
+   โครงข้อมูลบน Firebase Realtime Database (ESP32 เป็นฝ่ายเขียน เว็บเป็นฝ่ายอ่าน)
+     /live     = { temp:{ "0":{ts,temp,intake,up,rssi}, ... },          ← บอร์ดอุณหภูมิ 1 ตัวต่อแอร์ (intake = ลมดูดเข้า ถ้าบอร์ดนั้นต่อไว้)
+                   elec:{ "0":{ts,on,voltage,current,power,energy,freq,pf,up,rssi}, ... },   ← บอร์ดที่เสา เขียนทีละแอร์ (err:1 = PZEM ไม่ตอบ)
+                   ev:เวลาของเหตุการณ์เปิด-ปิดล่าสุด }      ts = สัญญาณชีพของบอร์ด (epoch วินาที) เงียบเกินเวลาที่ตั้ง = บอร์ดไม่ทำงาน
+     /events   = { "2026-12": { "<epoch>_<แอร์>": {i:เลขแอร์ 0-3, s:"on"|"off"|"offline", t:epoch วินาที} } }   เก็บ 6 เดือน
+     /daily    = { "2026-12": { "02": { "0": {kwh, tmin, tavg, tmax}, "1": {...} } } }                          เก็บ 6 เดือน
+     /readings = { "0": { "<epoch>": {t:epoch วินาที, c:อุณหภูมิ, v:แรงดัน, a:กระแส} } }                          เก็บ 30 วัน (แยกตามแอร์)
+     /config   = { readSec:รอบบันทึกค่า(วินาที), onAmp:กระแสที่ถือว่าแอร์เปิด }   ← เว็บเขียน ESP32 อ่าน
+   ===================================================================== */
+
+const CONFIG = { ACS: [{name:"แอร์ 1"},{name:"แอร์ 2"},{name:"แอร์ 3"},{name:"แอร์ 4"}] };
+const STATE_TEXT = { on:"กำลังทำงาน", off:"ปิดอยู่", offline:"ออฟไลน์" };
+const EV_TEXT = { on:"เปิดแอร์", off:"ปิดแอร์", offline:"ขาดการติดต่อ" };
+
+// ค่าเริ่มต้น (แก้ได้ในหน้า "ตั้งค่า" ไม่ต้องมาแก้โค้ด)
+//  refresh = อ่านค่าและอัปเดตหน้าจอทุกกี่วินาที   log = บันทึกค่าลงประวัติทุกกี่วินาที
+//  onAmp   = กระแสตั้งแต่กี่แอมป์ถือว่าแอร์ "เปิด"   coolMax = อุณหภูมิลมออกที่ต้องไม่เกินกี่ °C
+// ใส่ URL ฐานข้อมูล Firebase ของคุณตรงนี้ครั้งเดียว (ทุกเครื่องจะใช้ตามนี้) เช่น
+//   "https://smart-ac-xxxxx-default-rtdb.asia-southeast1.firebasedatabase.app"   ถ้าเว้นว่าง = ไม่ใช้ Firebase
+const FIREBASE_URL = "";
+const KEEP_DAYS = 183;                       // เก็บประวัติเปิด-ปิดในเครื่อง ~6 เดือน (ESP32/Firebase ลบเกินกำหนดเอง)
+// url: ถ้าเปิดหน้าเว็บจาก ESP32 (http + ไม่ใช่ localhost) จะดึงข้อมูลที่ "/data" ให้อัตโนมัติ ไม่ต้องตั้งค่า
+const FROM_ESP = location.protocol === "http:" && !["localhost","127.0.0.1"].includes(location.hostname);
+// fb = URL Firebase  |  rate = ค่าไฟ บาท/หน่วย (ใช้ในรายงาน)  |  espTimeout = ESP32 เงียบเกินกี่วินาทีถือว่าไม่ทำงาน
+const DEFAULTS = { refresh:5, log:60, url: FROM_ESP ? "/data" : "", onAmp:0.5, coolMax:28, fb:FIREBASE_URL, rate:4.50, espTimeout:120 };
+
+/* ---------- เก็บข้อมูลในเครื่อง (localStorage) ---------- */
+const store = {
+  get(k, d){ try{ const v = JSON.parse(localStorage.getItem("sam_"+k)); return v==null ? d : v; }catch(e){ return d; } },
+  set(k, v){ localStorage.setItem("sam_"+k, JSON.stringify(v)); }
+};
+const S = () => ({ ...DEFAULTS, ...store.get("settings", {}) });
+
+// ---------- รูปแบบหน้าจอ (Layout) : side / top / tabs / split (เลือกในหน้าตั้งค่า แยกจากธีมสี) ----------
+const LAYOUTS = [
+  {id:"side",  name:"A · เมนูข้าง + การ์ด",     sub:"แบบเดิม"},
+  {id:"top",   name:"B · เมนูบน + ตาราง",       sub:"ตารางเทียบแอร์ทุกตัวในหน้าเดียว"},
+  {id:"tabs",  name:"C · แอปมือถือ + วงแหวน",   sub:"แท็บล่าง วงแหวนอุณหภูมิ"},
+  {id:"split", name:"D · แยกซ้าย-ขวา",          sub:"รายการแอร์ซ้าย รายละเอียดขวา (ค่าเริ่มต้น)"}
+];
+document.documentElement.dataset.layout = store.get("layout", "split");   // อยากเปลี่ยนรูปแบบเริ่มต้น แก้คำว่า "split" ตรงนี้
+const layoutCard = () => `<div class="card form"><h3>รูปแบบหน้าจอ (Layout)</h3><div class="themes">` +
+  LAYOUTS.map(l => `<button class="lay ${store.get("layout","split")===l.id?"sel":""}" data-l="${l.id}"><b>${l.name}</b><small>${l.sub}</small></button>`).join("") + `</div></div>`;
+let selAC = 0;                                  // แอร์ที่เลือกอยู่ในรูปแบบ D
+const acHref = i => `#ac${i+1}`;                   // ลิงก์ไปหน้าแอร์ตัวที่ i
+
+// หน้าหลักแต่ละรูปแบบ: ตาราง / วงแหวน / แยกซ้าย-ขวา / การ์ด (แบบเดิม)
+// เลือกวาดหน้าหลักตามรูปแบบหน้าจอที่ตั้งไว้ (การ์ด / ตาราง / วงแหวน / แยกซ้าย-ขวา)
+function homeBody(res){
+  const L = document.documentElement.dataset.layout;
+  if (L === "top")   return tableView(res);
+  if (L === "tabs")  return `<div class="rings">${res.map(ringCard).join("")}</div>`;
+  if (L === "split") return splitView(res);
+  return `<div class="grid">${res.map(card).join("")}</div>`;
+}
+// รูปแบบ B: ตารางเทียบแอร์ทุกตัวในแถวเดียว (กดชื่อแอร์เพื่อเข้าหน้ารายละเอียด)
+function tableView(res){
+  return `<div class="tblwrap"><table class="tbl"><tr><th>แอร์</th><th>สถานะ</th><th>อุณหภูมิ</th><th>แรงดัน</th><th>กระแส</th><th>กำลัง</th><th class="hide-m">เปิดล่าสุด</th><th class="hide-m">ปิดล่าสุด</th></tr>` +
+    res.map((r, i) => { const d = r.data; return `<tr><td><a class="lnk" href="${acHref(i)}">${CONFIG.ACS[i].name}</a></td>
+      <td><span class="pill ${r.state}">${STATE_TEXT[r.state]}</span></td><td class="num">${fmt(d.temp,1)} °C</td><td class="num">${fmt(d.voltage,0)} V</td>
+      <td class="num">${fmt(d.current,2)} A</td><td class="num">${fmt(d.power,0)} W</td>
+      <td class="num hide-m">${lastAt(i,"on")}</td><td class="num hide-m">${lastAt(i,"off")}</td></tr>`; }).join("") + `</table></div>`;
+}
+function ringCard(r, i){                        // วงแหวนอุณหภูมิ: เต็มวง = 36°C ว่าง = 16°C
+  const d = r.data, C = 2*Math.PI*52, f = Math.max(0, Math.min(1, ((d.temp==null?16:d.temp) - 16)/20));
+  return `<a class="ringcard ${r.state}" href="${acHref(i)}">
+    <svg viewBox="0 0 120 120" width="116" height="116"><circle cx="60" cy="60" r="52" class="rtrack"/>
+      <circle cx="60" cy="60" r="52" class="rarc" stroke-dasharray="${f*C} ${C}" transform="rotate(-90 60 60)"/>
+      <text x="60" y="56" class="rtemp" text-anchor="middle" dominant-baseline="central">${fmt(d.temp,1)}</text>
+      <text x="60" y="80" class="rsub" text-anchor="middle" dominant-baseline="central">°C</text></svg>
+    <div class="rinfo"><div class="ac-head"><h2>${CONFIG.ACS[i].name}</h2><span class="pill ${r.state}">${STATE_TEXT[r.state]}</span></div>
+      <div class="meta"><span><b class="num">${fmt(d.voltage,0)}</b> V</span><span><b class="num">${fmt(d.current,2)}</b> A</span><span><b class="num">${fmt(d.power,0)}</b> W</span></div>
+      <div class="times"><span>เปิด <b class="num">${lastAt(i,"on")}</b></span><span>ปิด <b class="num">${lastAt(i,"off")}</b></span></div></div></a>`;
+}
+// รูปแบบ D: รายการแอร์ซ้าย + รายละเอียดแอร์ที่เลือกขวา
+function splitView(res){
+  return `<div class="split"><div class="mlist">` + res.map((r, i) => `<div class="mrow ${i===selAC?"sel":""}" data-i="${i}">
+    <div class="mn"><b>${CONFIG.ACS[i].name}</b><small class="num">${fmt(r.data.current,1)} A · ${fmt(r.data.power,0)} W</small></div>
+    <div class="mt">${fmt(r.data.temp,1)}<small>°C</small></div><span class="pill ${r.state}">${STATE_TEXT[r.state]}</span><span class="go">›</span></div>`).join("") + `</div><div>${viewAC(res, selAC+1, true)}</div></div>`;
+}
+function bindHome(res){                         // กดเลือกแอร์ในรูปแบบ D
+  document.querySelectorAll(".mrow").forEach(r => r.onclick = () => {
+    if (window.innerWidth <= 800){ location.href = acHref(+r.dataset.i); return; }        // มือถือ: แตะแล้วเข้าหน้าแอร์เต็มหน้า
+    selAC = +r.dataset.i; document.getElementById("content").innerHTML = viewHome(res); bindHome(res); });
+}
+
+// ---------- ธีมหน้าตา (เลือกในหน้าตั้งค่า) : blue / dark / light / amber ----------
+const THEMES = [
+  {id:"blue",  name:"1 · Instrument Blue",  sub:"น้ำเงินเข้ม แบบเดิม",        c:["#0f1c24","#0b6e99","#14935a"]},
+  {id:"dark",  name:"2 · Midnight Cyan",    sub:"โหมดมืด สไตล์ห้องควบคุม",    c:["#0a111c","#22b8cf","#34d399"]},
+  {id:"light", name:"3 · Enterprise Indigo",sub:"สว่าง สะอาด มืออาชีพ",       c:["#ffffff","#4f46e5","#059669"]},
+  {id:"amber", name:"4 · Graphite Amber",   sub:"เทาดำ-เหลือง (ค่าเริ่มต้น)",   c:["#1a1c1f","#f59e0b","#4ade80"]}
+];
+document.documentElement.dataset.theme = store.get("theme", "amber");     // อยากเปลี่ยนธีมเริ่มต้น แก้คำว่า "amber" ตรงนี้
+const themeCard = () => `<div class="card form"><h3>รูปแบบหน้าตา (ธีม)</h3><div class="themes">` +
+  THEMES.map(t => `<button class="theme ${store.get("theme","amber")===t.id?"sel":""}" data-t="${t.id}">
+    <span class="sw">${t.c.map(x => `<i style="background:${x}"></i>`).join("")}</span><b>${t.name}</b><small>${t.sub}</small></button>`).join("") + `</div></div>`;
+
+
+/* ---------- สถานะ ESP32 + การเชื่อม Firebase ---------- */
+// ESP.mode: "demo" = ข้อมูลสาธิต / "esp" = เปิดเว็บจากบอร์ดตรง / "fb" = อ่านผ่าน Firebase
+// ESP.ok = ESP32 ยังส่งข้อมูลอยู่ไหม, ESP.last = เวลาที่ติดต่อได้ล่าสุด (ms), ESP.up = วินาทีที่เปิดเครื่องมา
+const ESP = { mode:"demo", ok:true, last:null, up:null, ev:null, bad:[], intake:null, nT:0, nE:0 };   // ev = เวลาเหตุการณ์เปิด-ปิดล่าสุดที่ ESP32 แจ้ง (ไว้ดูว่ามีเหตุการณ์ใหม่ไหม)
+const fbBase = () => (S().fb || "").trim().replace(/\/+$/, "");     // URL ฐานข้อมูล Firebase (ตัด / ท้ายออก)
+
+// แถบสถานะ ESP32 ที่แสดงใต้หัวเรื่องของทุกหน้า (เขียว = ปกติ / แดง = ไม่ทำงาน / เทา = โหมดสาธิต)
+function espBar(){
+  if (ESP.mode === "demo") return `<div class="espbar demo">โหมดสาธิต · ยังไม่ได้เชื่อมต่อบอร์ดหรือ Firebase</div>`;
+  const fb = ESP.mode === "fb";
+  if (!ESP.ok){
+    const none = fb && ESP.nT + ESP.nE === 0;                      // ไม่มีบอร์ดไหนส่งสัญญาณเลย
+    const head = !fb ? "ESP32 ไม่ทำงาน" : (none ? "ไม่พบสัญญาณจากบอร์ดใดเลย" : "มีบอร์ดไม่ทำงาน");
+    const detail = fb && !none ? "<small>" + ESP.bad.join("<br>") + "</small>" : "";
+    return `<div class="espbar down"><b>${head}</b>${!fb || none ? " · ติดต่อได้ล่าสุด " + (ESP.last ? dmy(ESP.last) + " " + hms(ESP.last) : "— (ยังไม่เคยมีข้อมูล)") : ""}${detail}<small>ถ้ามือถือคุณยังมีเน็ตอยู่ แปลว่าบอร์ดน่าจะดับหรือหลุด WiFi</small></div>`;
+  }
+  return `<div class="espbar ok">${fb ? `บอร์ดทำงานปกติ (อุณหภูมิ ${ESP.nT}/4 · วัดกระแส ${ESP.nE}/4)` : "ESP32 ทำงานปกติ"}${ESP.up != null ? " · เปิดเครื่องมาแล้ว "+dur(ESP.up*1000) : ""} · ข้อมูลล่าสุด ${hms(ESP.last)}</div>`;
+}
+
+/* ---------- ตัวช่วยจัดรูปแบบ ---------- */
+const fmt  = (v, d) => (v==null || isNaN(v)) ? "--" : Number(v).toFixed(d);
+const hms  = t => new Date(t).toLocaleTimeString("th-TH", {hour12:false});
+const dmy  = t => new Date(t).toLocaleDateString("en-GB");     // รูปแบบวันที่ 02/03/2026
+const dur  = ms => { const m = Math.floor(ms/60000); return Math.floor(m/60) + " ชม. " + (m%60) + " นาที"; };
+const every = s => (s>=60 && s%60===0) ? (s/60)+" นาที" : s+" วินาที";
+
+/* ---------- ข้อมูลสาธิต (ใช้เมื่อยังไม่ใส่ URL ของ ESP32) ---------- */
+const sim = [{on:1,t:27.2,e:120},{on:1,t:28.4,e:98},{on:0,t:31,e:75},{on:1,t:30.2,e:64}];
+// สร้างค่าสาธิต: จำลองอุณหภูมิ แรงดัน กระแส ของแอร์ 4 ตัว (สุ่มเปิด-ปิดบ้างเพื่อทดสอบบันทึก)
+function demo(){
+  return sim.map(s => {
+    if (Math.random() < 0.01) s.on = !s.on;                       // สุ่มเปิด/ปิดบ้าง เพื่อทดสอบบันทึก
+    const goal = s.on ? 27.5 : 31;
+    s.t += (goal - s.t)*0.08 + (Math.random()-.5)*0.2;
+    const p = s.on ? 1150 + Math.random()*30 : 3;
+    s.e += p/3.6e6*5;
+    return { temp:s.t, voltage:220+Math.random()*4-2, current:s.on?5.5+Math.random()*.4:0.02, power:p, energy:s.e, freq:50, pf:s.on?0.92:0.3 };
+  });
+}
+
+/* ---------- ดึงข้อมูล: ESP32 ต้องตอบ JSON เป็น {"acs":[{temp,voltage,current,power,energy,freq,pf} x4]} ---------- */
+async function loadAll(){
+  const s = S(); let raw;
+  if (fbBase()){                                    // โหมด Firebase หลายบอร์ด: /live/temp/<แอร์> (บอร์ดอุณหภูมิ) + /live/elec/<แอร์> (บอร์ดที่เสา)
+    ESP.mode = "fb"; ESP.bad = [];
+    try{
+      const r = await fetch(fbBase() + "/live.json", {cache:"no-store"}); const j = (await r.json()) || {};
+      const T = j.temp || {}, E = j.elec || {}, now = Date.now(), lim = s.espTimeout*1000, ts = [];
+      const alive = o => !!(o && o.ts) && (now - o.ts*1000) < lim;            // บอร์ดนี้ส่งสัญญาณชีพล่าสุดไม่เกินเวลาที่ตั้ง
+      raw = []; ESP.intake = null; let nT = 0, nE = 0;
+      for (let i = 0; i < 4; i++){
+        const t = T[i], e = E[i], tOk = alive(t), eOk = alive(e), nm = CONFIG.ACS[i].name;
+        if (t && t.ts) ts.push(t.ts); if (e && e.ts) ts.push(e.ts);
+        if (tOk){ nT++; if (t.intake != null && ESP.intake == null) ESP.intake = t.intake; }   // อุณหภูมิลมดูดเข้าที่ฟิลเตอร์ (บอร์ดไหนต่ออยู่ก็ได้)
+        if (eOk) nE++;
+        const lastOf = o => o && o.ts ? "ล่าสุด " + dmy(o.ts*1000) + " " + hms(o.ts*1000) : "ไม่เคยมีข้อมูล";
+        if (!tOk) ESP.bad.push(`บอร์ดอุณหภูมิ${nm} ไม่ทำงาน (${lastOf(t)})`);
+        if (!eOk) ESP.bad.push(`บอร์ดวัดกระแส${nm} ไม่ทำงาน (${lastOf(e)})`);
+        // รวมข้อมูลของแอร์ 1 ตัว: อุณหภูมิจากบอร์ดแอร์ + ไฟฟ้าจากบอร์ดเสา (ขาดฝั่งไหนก็ยังแสดงอีกฝั่งได้)
+        raw[i] = (tOk || eOk) ? { ...(eOk && !e.err ? e : {}), temp: tOk ? t.temp : null, noElec: !eOk || !!e.err, err: eOk && !!e.err } : null;
+      }
+      ESP.last = ts.length ? Math.max(...ts)*1000 : null; ESP.ev = j.ev != null ? j.ev : null; ESP.up = null; ESP.nT = nT; ESP.nE = nE;
+      ESP.ok = ESP.bad.length === 0;
+    }catch(e){ ESP.ok = false; ESP.bad = ["เชื่อมต่อ Firebase ไม่ได้"]; raw = []; }
+  } else if (!s.url){ ESP.mode = "demo"; ESP.ok = true; raw = demo(); }     // โหมดสาธิต
+  else {                                            // โหมดต่อ ESP32 ตรง (เปิดเว็บจากบอร์ดเอง)
+    ESP.mode = "esp";
+    try{ const r = await fetch(s.url, {cache:"no-store"}); const j = await r.json(); raw = j.acs || j; ESP.ok = true; ESP.last = Date.now(); }
+    catch(e){ ESP.ok = false; raw = []; }
+  }
+  return CONFIG.ACS.map((a, i) => {
+    const d = raw[i];
+    if (!d) return { state:"offline", data:{}, warnings:[a.name+": ติดต่อ ESP32 ไม่ได้"] };
+    if (d.noElec) return { state:"offline", data:d, warnings:[a.name + (d.err ? ": PZEM ไม่ตอบ" : ": ไม่มีข้อมูลกระแส (บอร์ดวัดกระแสไม่ทำงาน)")] };   // ยังโชว์อุณหภูมิได้
+    const on = d.on != null ? d.on : (d.current||0) >= s.onAmp;      // ใช้ค่า on ที่ ESP32 ตัดสินมาให้ ถ้าไม่มีค่อยดูจากกระแส                         // แอร์เปิดหรือไม่ ดูจากกระแส
+    const w = [];
+    // ทำงานแต่ลมออกยังไม่เย็น (หมายเหตุ: ช่วงเพิ่งเปิดใหม่ ๆ อาจเตือนชั่วคราว)
+    if (on && d.temp > s.coolMax) w.push(`${a.name}: ทำงานอยู่แต่อุณหภูมิ ${fmt(d.temp,1)}°C ยังสูงกว่า ${s.coolMax}°C (อาจไม่เย็น)`);
+    return { state:on?"on":"off", data:d, warnings:w };
+  });
+}
+
+/* ---------- บันทึก: (1) เวลาเปิด/ปิดเมื่อสถานะเปลี่ยน (2) ค่าอุณหภูมิ/แรงดัน/กระแส ทุกรอบที่ตั้งไว้ ---------- */
+function track(res){
+  const s = S(), now = Date.now();
+  const ev = store.get("events", []), last = store.get("last", []), rows = store.get("rows", []);
+  // ต่อ ESP32 อยู่: ประวัติเปิด-ปิดมาจาก ESP32 (ดู syncEvents) / โหมดสาธิต: จดในเครื่องนี้
+  if (!s.url && !fbBase()) res.forEach((r, i) => { if (last[i] !== r.state){ ev.push({i, s:r.state, t:now}); last[i] = r.state; } });
+  const keep = now - 48*3600*1000;                       // ค่าละเอียดตามรอบเวลา (rows) เก็บ 48 ชั่วโมง เกินแล้วลบทิ้ง
+  const keepEv = now - KEEP_DAYS*864e5;                  // ประวัติเปิด-ปิด (events) เก็บ ~6 เดือน
+  store.set("events", ev.filter(e => e.t >= keepEv).slice(-4000)); store.set("last", last);
+  if (now - store.get("lastLog", 0) >= s.log*1000){
+    res.forEach((r, i) => { if (r.state !== "offline") rows.push({t:now, i, c:r.data.temp, v:r.data.voltage, a:r.data.current}); });
+    store.set("rows", rows.filter(x => x.t >= keep).slice(-5000)); store.set("lastLog", now);
+  }
+}
+// ดึงประวัติเปิด-ปิดจาก ESP32 (ทุกเครื่องเห็นชุดเดียวกัน) มาเก็บแทนของเดิมในเครื่อง
+async function syncEvents(){
+  if (fbBase()){                                    // โหมด Firebase: ดึงประวัติ /events ทั้งหมดมาเก็บแทนของเดิม
+    if (ESP.ev != null && ESP.ev === store.get("evSeen", null) && store.get("events", []).length) return;   // ไม่มีเหตุการณ์ใหม่ ไม่ต้องดึง
+    try{
+      const now = new Date(), keys = [0, 1].map(k => { const d = new Date(now.getFullYear(), now.getMonth() - k, 1); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}`; });
+      const parts = await Promise.all(keys.map(k => fetch(`${fbBase()}/events/${k}.json`, {cache:"no-store"}).then(r => r.json())));   // เดือนนี้ + เดือนก่อน
+      store.set("events", parts.flatMap(j => Object.values(j || {})).map(e => ({i:e.i, s:e.s, t:e.t*1000})).sort((a, b) => a.t - b.t));
+      store.set("evSeen", ESP.ev);
+    }catch(e){}
+    return;
+  }
+  const s = S(); if (!s.url) return;
+  try{
+    const r = await fetch(s.url.replace(/\/data$/, "/events"), {cache:"no-store"}); const j = await r.json();
+    store.set("events", j.events.map(e => ({i:e.i, s:e.s, t:e.t*1000})));
+  }catch(e){}
+}
+const lastAt = (i, st) => { const e = store.get("events", []).filter(e => e.i===i && e.s===st).pop(); return e ? hms(e.t) : "—"; };
+function runtimeToday(i){                                          // เวลาที่แอร์เปิดรวมของวันนี้
+  const st = new Date().setHours(0,0,0,0); let ms = 0, from = null;
+  store.get("events", []).filter(e => e.i===i).forEach(e => {
+    const t = Math.max(e.t, st);
+    if (e.s === "on"){ if (from == null) from = t; } else if (from != null){ ms += t - from; from = null; }
+  });
+  if (from != null) ms += Date.now() - from;
+  return ms;
+}
+
+/* ---------- วาดหน้าจอ ---------- */
+const ico = p => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const IC = {
+  home:'<path d="M3 11l9-8 9 8v10H3z"/>',
+  ac:'<rect x="3" y="5" width="18" height="8" rx="2"/><path d="M7 17v2M12 17v3M17 17v2"/>',
+  log:'<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>',
+  report:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+  room:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+  set:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'
+};
+// วาดโครงหน้า: เมนู (ซ้าย/บน/ล่างตามรูปแบบหน้าจอ) + แถบบนของมือถือ + กล่องเนื้อหา #content
+function shell(page, n){
+  const a = (h, ic, t, on, x="") => `<a href="${h}" class="${on?"active":""}">${ico(IC[ic])}<span>${t}</span>${x}</a>`;
+  document.getElementById("app").innerHTML = `
+    <nav class="side">
+      <div class="brand"><b>SMART AC</b><small>MONITOR</small></div>
+      ${a("#home","home","ภาพรวม",page==="home")}
+      <em class="grp">เครื่องปรับอากาศ</em>
+      ${CONFIG.ACS.map((x,i) => a(`#ac${i+1}`,"ac",x.name,page==="ac"&&n===i+1,`<i class="dot" id="dot${i+1}"></i>`)).join("")}
+      <em class="grp">มุมมองห้อง</em>
+      ${a("#room","room","ห้อง 3 มิติ",page==="room")}
+      <em class="grp">ระบบ</em>
+      ${a("#report","report","รายงาน",page==="report")}
+      ${a("#config","set","ตั้งค่า",page==="set")}
+    </nav>
+    <div class="scrim" id="scrim"></div>
+    <main class="main">
+      <div class="mbar"><button id="mb" aria-label="เมนู">${ico('<path d="M4 7h16M4 12h16M4 17h16"/>')}</button><b>SMART AC MONITOR</b></div>
+      <div id="content"></div></main>`;
+  // เมนูมือถือ: กด ☰ เปิด/ปิด, กดฉากมืดหรือกดลิงก์เมนูแล้วปิด
+  const tog = () => document.body.classList.toggle("nav-open");
+  document.body.classList.remove("nav-open");
+  document.getElementById("mb").onclick = tog;
+  document.getElementById("scrim").onclick = tog;
+  document.querySelectorAll(".side a").forEach(l => l.onclick = () => document.body.classList.remove("nav-open"));
+}
+const head0 = (t, sub, chip=true, back=true) => (back ? `<a class="back" href="#home">← กลับหน้าหลัก</a>` : "") + `<div class="top"><div><h1>${t}</h1><p>${sub}</p></div>
+  ${chip ? `<div class="chip">อัปเดตล่าสุด <b class="num">${hms(Date.now())}</b> · ทุก ${every(S().refresh)}</div>` : ""}</div>`;
+const head = (...a) => head0(...a) + espBar();       // ทุกหน้าที่ใช้หัวเรื่อง จะมีแถบสถานะ ESP32 ต่อท้ายอัตโนมัติ
+// กล่องแจ้งเตือนแบบย่อ: แสดงบรรทัดเดียว แตะเพื่อดูรายละเอียด (จำสถานะเปิด/ปิดไว้ เพราะหน้าถูกวาดใหม่ทุกรอบ)
+let alertOpen = false;
+const alerts = res => { const w = res.flatMap(r => r.warnings);
+  return w.length ? `<details class="alerts" ${alertOpen ? "open" : ""} ontoggle="alertOpen = this.open"><summary><b>แจ้งเตือน ${w.length} รายการ</b> · แตะเพื่อดู</summary>${w.join("<br>")}</details>` : ""; };
+
+// การ์ดแอร์ 1 ใบในหน้าหลัก: สถานะ อุณหภูมิ แรงดัน กระแส กำลัง เวลาเปิด-ปิดล่าสุด
+function card(r, i){
+  const d = r.data;
+  return `<a class="ac ${r.state}" href="#ac${i+1}">
+    <div class="ac-head"><h2>${CONFIG.ACS[i].name}</h2><span class="pill ${r.state}">${STATE_TEXT[r.state]}</span></div>
+    <div class="temp">${fmt(d.temp,1)}<small>°C</small></div>
+    <div class="meta"><span>แรงดัน <b class="num">${fmt(d.voltage,0)}</b> V</span><span>กระแส <b class="num">${fmt(d.current,2)}</b> A</span><span>กำลัง <b class="num">${fmt(d.power,0)}</b> W</span></div>
+    <div class="times"><span>เปิดล่าสุด <b class="num">${lastAt(i,"on")}</b></span><span>ปิดล่าสุด <b class="num">${lastAt(i,"off")}</b></span></div></a>`;
+}
+// หน้าหลัก: กล่องสรุป 4 ช่อง + ปุ่มห้อง 3 มิติ + รายการแอร์
+function viewHome(res){
+  const c = s => res.filter(r => r.state===s).length;
+  const st = (t, v, k="") => `<div class="stat ${k}"><span>${t}</span><strong>${v}</strong></div>`;
+  return `<div class="homepg">` + head("ภาพรวมเครื่องปรับอากาศ","สถานะ อุณหภูมิ แรงดัน และกระแสของแอร์ทุกตัว", true, false) + alerts(res) +
+    `<div class="stats">${st("แอร์ทั้งหมด",res.length)}${st("เปิดอยู่",c("on"),"on")}${st("ปิดอยู่",c("off"),"off")}${st("ออฟไลน์",c("offline"),"offline")}</div>
+     <a class="room-btn" href="#room">${ico(IC.room).replace('width="20" height="20"','width="34" height="34"')}
+       <div><b>ดูห้องเรียนแบบ 3 มิติ</b><small>หมุน ซูม ดูตำแหน่งแอร์ทั้ง 4 ตัวพร้อมสถานะสด</small></div><span class="go">เปิดดู</span></a>
+     ${homeBody(res)}</div>`;
+}
+// หน้าห้อง 3 มิติ: กรอบ iframe ที่โหลด room3d.html
+function viewRoom(){
+  document.title = "ห้อง 3 มิติ - SMART AC MONITOR";
+  return head("ห้องเรียน 3 มิติ","ลากเพื่อหมุน บีบหรือเลื่อนล้อเพื่อซูม ป้าย Air 1-4 แสดงสถานะสดของแอร์", false) +
+    `<iframe class="room" id="room3d" title="ห้องเรียน 3 มิติ"></iframe>`;
+}
+// ส่งสถานะแอร์ (เปิด/ปิด/ออฟไลน์ + อุณหภูมิ) เข้าไปให้ตัวดู 3 มิติอัปเดตป้าย
+function roomSend(fr, res){
+  if (fr && fr.contentWindow) fr.contentWindow.postMessage({type:"ac", acs:res.map(x => ({state:x.state, temp:x.data.temp}))}, "*");
+}
+// ตารางประวัติเปิด-ปิด (ใช้ในหน้าบันทึกและหน้าแอร์แต่ละตัว)
+function evRows(list){
+  return list.length ? `<table><tr><th>แอร์</th><th>เหตุการณ์</th><th>วันที่</th><th>เวลา</th></tr>` +
+    list.map(e => `<tr><td>${CONFIG.ACS[e.i].name}</td><td><span class="pill ${e.s}">${EV_TEXT[e.s]}</span></td><td>${dmy(e.t)}</td><td class="num">${hms(e.t)}</td></tr>`).join("") + `</table>`
+    : `<div class="empty">ยังไม่มีบันทึก (จะบันทึกอัตโนมัติเมื่อแอร์เปิดหรือปิด)</div>`;
+}
+// หน้ารายละเอียดแอร์ตัวที่ n  (bare=true คือไม่ใส่หัวเรื่อง ใช้ในรูปแบบ D)
+function viewAC(res, n, bare){
+  const i = n-1, r = res[i], d = r.data;
+  const evs = store.get("events", []).filter(e => e.i===i).slice(-10).reverse();
+  document.title = CONFIG.ACS[i].name + " - SMART AC MONITOR";
+  return (bare ? "" : head(CONFIG.ACS[i].name,"รายละเอียดการทำงานของเครื่องปรับอากาศ")) + alerts(res.filter((_,k)=>k===i)) +
+   `<div class="hero ${r.state}"><div><span class="pill ${r.state}">${STATE_TEXT[r.state]}</span></div>
+      <div><div class="temp">${fmt(d.temp,1)}<small>°C</small></div><small class="l">อุณหภูมิลมออก</small></div></div>
+    <div class="tiles">
+      <div class="tile"><span>แรงดัน</span><strong>${fmt(d.voltage,1)} <small>V</small></strong></div>
+      <div class="tile"><span>กระแส</span><strong>${fmt(d.current,2)} <small>A</small></strong></div>
+      <div class="tile"><span>กำลังไฟ</span><strong>${fmt(d.power,0)} <small>W</small></strong></div></div>
+    <div class="two">
+      <div class="card"><h3>เวลาเปิด-ปิด</h3>
+        <div class="row"><span>เปิดล่าสุดเวลา</span><b class="num">${lastAt(i,"on")}</b></div>
+        <div class="row"><span>ปิดล่าสุดเวลา</span><b class="num">${lastAt(i,"off")}</b></div>
+        <div class="row"><span>เปิดรวมวันนี้</span><b>${dur(runtimeToday(i))}</b></div></div>
+      <div class="card"><h3>ข้อมูลไฟฟ้าเพิ่มเติม</h3>
+        <div class="row"><span>พลังงานสะสม</span><b class="num">${fmt(d.energy,2)} kWh</b></div>
+        <div class="row"><span>ความถี่</span><b class="num">${fmt(d.freq,1)} Hz</b></div>
+        <div class="row"><span>Power Factor</span><b class="num">${fmt(d.pf,2)}</b></div>
+        ${ESP.intake != null ? `<div class="row"><span>ลมดูดเข้า (ฟิลเตอร์)</span><b class="num">${fmt(ESP.intake,1)} °C${d.temp != null ? " · ΔT (ดูดเข้า−ออก) " + fmt(ESP.intake - d.temp,1) : ""}</b></div>` : ""}</div></div>
+    <div class="card"><h3>ประวัติเปิด-ปิด (10 รายการล่าสุด)</h3>${evRows(evs)}</div>
+    <div class="card"><h3>ค่าที่บันทึกล่าสุด (ทุก ${every(S().log)})</h3><div id="rd"></div></div>`;
+}
+/* =====================================================================
+   รายงานรายเดือน (1 เดือน = 1 รายงาน เก็บย้อนหลัง 6 เดือน)
+   ที่มาข้อมูล: โหมด Firebase = /events + /daily, โหมดสาธิต = สร้างข้อมูลตัวอย่าง 6 เดือน
+   ===================================================================== */
+const MONTH_TH = ["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
+const WD = ["อา","จ","อ","พ","พฤ","ศ","ส"];                           // วันในสัปดาห์ (getDay: 0 = อาทิตย์)
+const pad2 = n => String(n).padStart(2, "0");
+const hmm = m => `${Math.floor(m/60)}:${pad2(m%60)}`;                  // นาที → ชม.:นาที
+const clock = t => hms(t).slice(0, 5);                                 // เวลา HH:MM
+const EST_KW = 1.1;                                                    // ถ้ายังไม่มี kWh จริง ประมาณจาก ชั่วโมงเปิด × 1.1 kW
+let rep = { ym:null, ac:0, day:null, data:null };                      // สิ่งที่เลือกอยู่ในหน้ารายงาน (เดือน/แอร์/วัน)
+
+// รายชื่อ 6 เดือนล่าสุด รวมเดือนปัจจุบัน (เก่าสุดอยู่ซ้าย)
+function lastMonths(){
+  const n = new Date();
+  return Array.from({length:6}, (_, k) => { const d = new Date(n.getFullYear(), n.getMonth()-5+k, 1);
+    return { y:d.getFullYear(), m:d.getMonth(), key:`${d.getFullYear()}-${pad2(d.getMonth()+1)}` }; });
+}
+
+// ข้อมูลตัวอย่าง 6 เดือน (ใช้เมื่อยังไม่เชื่อมอะไร) สร้างแบบคงที่ ไม่สุ่มใหม่ทุกครั้ง
+function demoEvents(){
+  let sd = 7; const rnd = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
+  const out = [], now = Date.now(), start = new Date(new Date().getFullYear(), new Date().getMonth()-5, 1);
+  for (let d = new Date(start); d.getTime() <= now; d = new Date(d.getFullYear(), d.getMonth(), d.getDate()+1)){
+    const wk = d.getDay(), base = d.getTime(), H = (h, m) => base + (h*60 + m)*60000;
+    for (let ac = 0; ac < 4; ac++){
+      if ((wk === 0 || wk === 6) && rnd() < 0.6) continue;                    // เสาร์-อาทิตย์ส่วนใหญ่ไม่เปิด
+      const segs = (wk === 0 || wk === 6) ? [[H(10,0), H(14,30)]]
+        : [[H(8, Math.floor(rnd()*40)), H(12, Math.floor(rnd()*20))], [H(13, Math.floor(rnd()*20)), H(16, 30+Math.floor(rnd()*60))]];
+      segs.forEach(([a, b]) => { if (a < now){ out.push({i:ac, s:"on", t:a}); if (b < now) out.push({i:ac, s:"off", t:b}); } });
+    }
+  }
+  return out;
+}
+
+// โหลดประวัติเปิด-ปิด (events) และ kWh รายวัน (daily) ตามโหมดที่ใช้อยู่
+async function reportData(){
+  if (fbBase()){
+    try{
+      const [e, d] = await Promise.all(["events", "daily"].map(k => fetch(`${fbBase()}/${k}.json`, {cache:"no-store"}).then(r => r.json())));
+      return { events: Object.values(e || {}).flatMap(mo => Object.values(mo || {})).map(x => ({i:x.i, s:x.s, t:x.t*1000})), daily: d || {} };
+    }catch(err){ return { events:[], daily:{}, err:true }; }
+  }
+  if (ESP.mode === "esp") return { events: store.get("events", []), daily:null };
+  return { events: demoEvents(), daily:null, demo:true };
+}
+
+// รอบที่แอร์ตัวที่ ac เปิดอยู่ ภายในช่วงเวลา [from, to) คืนเป็น [[เริ่ม,จบ], ...] (หน่วย ms)
+function sessionsFor(events, ac, from, to){
+  const ev = events.filter(e => e.i === ac).sort((a, b) => a.t - b.t);
+  let st = null; const out = [];
+  ev.forEach(e => { if (e.s === "on"){ if (st == null) st = e.t; } else if (st != null){ out.push([st, e.t]); st = null; } });
+  if (st != null) out.push([st, Math.min(Date.now(), to)]);                // ยังเปิดค้างอยู่ = นับถึงตอนนี้
+  return out.map(([a, b]) => [Math.max(a, from), Math.min(b, to)]).filter(([a, b]) => b > a);
+}
+
+// สรุปทั้งเดือน: คืนค่า [แอร์0:[แถววัน1..วันN], แอร์1:[...], ...] แต่ละแถว = {d, wd, s:รอบเปิด, mins, kwh, est}
+function buildMonth(events, daily, y, m){
+  const days = new Date(y, m+1, 0).getDate(), monthStart = new Date(y, m, 1).getTime(), monthEnd = new Date(y, m+1, 1).getTime();
+  return [0, 1, 2, 3].map(ac => {
+    const all = sessionsFor(events, ac, monthStart, monthEnd), rows = [];
+    for (let d = 1; d <= days; d++){
+      const a = new Date(y, m, d).getTime(), b = new Date(y, m, d+1).getTime();
+      const s = all.map(([x, z]) => [Math.max(x, a), Math.min(z, b)]).filter(([x, z]) => z > x);
+      const mins = Math.round(s.reduce((q, [x, z]) => q + (z - x), 0) / 60000);
+      const mm = daily && daily[`${y}-${pad2(m+1)}`], rec = mm && mm[pad2(d)] && mm[pad2(d)][ac];
+      const real = rec && rec.kwh != null;                                  // มีค่า kWh จริงจาก ESP32 ไหม
+      const tp = rec && rec.tavg != null ? rec : (rep.data && rep.data.demo ? demoTemp(ac, d, mins) : null);   // อุณหภูมิสรุปรายวัน
+      rows.push({ d, wd:new Date(y, m, d).getDay(), s, mins, kwh: real ? rec.kwh : mins/60*EST_KW, est: !real, tavg: tp ? tp.tavg : null });
+    }
+    return rows;
+  });
+}
+
+// การ์ดแสดงรอบเปิด-ปิดของ "วันเดียว": แถบเวลา 00-24 น. ช่วงสีน้ำเงิน = แอร์เปิด
+function dayCard(r, y, m){
+  const a0 = new Date(y, m, r.d).getTime();
+  const hd = `<div class="ch"><b>${pad2(r.d)}/${pad2(m+1)}/${y}</b> <span class="mut">(${WD[r.wd]})</span></div>`;
+  if (!r.s.length) return `<div class="dc idle">${hd}<div class="mut sm">${a0 > Date.now() ? "ยังไม่ถึงวันนี้" : "ไม่ได้เปิดใช้งาน"}</div></div>`;
+  const segs = r.s.map(([a, b]) => `<i style="left:${(a-a0)/864e5*100}%;width:${(b-a)/864e5*100}%"></i>`).join("");
+  return `<div class="dc">${hd}<div class="tl">${segs}</div><div class="ax"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+    <div class="sm">เปิด <b>${r.s.map(([a, b]) => clock(a)+"–"+clock(b)).join(" · ")}</b></div>
+    <div class="sm">รวม ${hmm(r.mins)} ชม. · ${r.kwh.toFixed(1)} kWh${r.est ? " (ประมาณ)" : ""}</div></div>`;
+}
+
+// ตัวเลขรวมของแต่ละแอร์ (วันที่ใช้งาน จำนวนรอบ นาที kWh) และผลรวมทั้ง 4 เครื่อง
+function monthSums(md){
+  const sum = md.map(rows => ({ days:rows.filter(r => r.s.length).length, rounds:rows.reduce((q, r) => q + r.s.length, 0),
+    mins:rows.reduce((q, r) => q + r.mins, 0), kwh:rows.reduce((q, r) => q + r.kwh, 0) }));
+  const tot = sum.reduce((q, x) => ({ days:q.days+x.days, rounds:q.rounds+x.rounds, mins:q.mins+x.mins, kwh:q.kwh+x.kwh }), {days:0, rounds:0, mins:0, kwh:0});
+  return { sum, tot };
+}
+// ตารางสรุปรายเครื่อง (ใช้ทั้งบนหน้าเว็บ และในไฟล์ Word)
+function sumTable(sum, tot, rate){
+  return `<table class="rt"><tr><th>เครื่อง</th><th>วันที่ใช้งาน</th><th>จำนวนรอบเปิด</th><th>ชั่วโมงเปิดรวม (ชม.:นาที)</th><th>พลังงาน (kWh)</th><th>ค่าไฟ (บาท)</th></tr>` +
+    sum.map((x, i) => `<tr><td class="l"><b>${CONFIG.ACS[i].name}</b></td><td>${x.days}</td><td>${x.rounds}</td><td>${hmm(x.mins)}</td><td>${x.kwh.toFixed(1)}</td><td>${(x.kwh*rate).toFixed(0)}</td></tr>`).join("") +
+    `<tr class="tot"><td class="l">รวมทั้งหมด</td><td></td><td>${tot.rounds}</td><td>${hmm(tot.mins)}</td><td>${tot.kwh.toFixed(1)}</td><td>${(tot.kwh*rate).toFixed(0)}</td></tr></table>`;
+}
+// ตารางรายวันของแอร์ 1 ตัว  clickable=true คือหน้าเว็บ (กดวันที่ได้) / false คือไฟล์ Word
+function dayTable(rows, y, m, clickable){
+  return `<table class="rt${clickable ? " dtb" : ""}"><tr><th>วันที่</th><th>เปิดครั้งแรก</th><th>ปิดครั้งสุดท้าย</th><th>รอบ</th><th>ชม.:นาที</th><th>kWh</th><th>°C เฉลี่ย</th><th>รอบเปิด-ปิด</th></tr>` +
+    rows.map(r => {
+      const dt = `${pad2(r.d)}/${pad2(m+1)}/${y}`, lab = clickable ? `<button class="dl" data-d="${r.d}">${dt}</button>` : dt;
+      const cls = (r.wd === 0 || r.wd === 6) ? "we" : "";
+      if (!r.s.length) return `<tr class="${cls}"><td class="l">${lab} <span class="mut">(${WD[r.wd]})</span></td><td colspan="7" class="mut">${new Date(y, m, r.d).getTime() > Date.now() ? "ยังไม่ถึงวันนี้" : "ไม่ได้เปิดใช้งาน"}</td></tr>`;
+      return `<tr class="${cls}"><td class="l">${lab} <span class="mut">(${WD[r.wd]})</span></td><td>${clock(r.s[0][0])}</td><td>${clock(r.s[r.s.length-1][1])}</td><td>${r.s.length}</td><td>${hmm(r.mins)}</td><td>${r.kwh.toFixed(1)}</td><td>${r.tavg != null ? r.tavg.toFixed(1) : "—"}</td><td class="l sm">${r.s.map(([a, b]) => clock(a)+"–"+clock(b)).join(", ")}</td></tr>`;
+    }).join("") + `</table>`;
+}
+
+// ประกอบหน้ารายงานทั้งหน้า (ส่วนที่มี class noprint จะไม่ถูกพิมพ์ / ส่วน printonly พิมพ์อย่างเดียว)
+// หน้าจอ: แถบเลือกเดือน+แอร์ (ติดอยู่ด้านบนตอนเลื่อน) → สรุป → ตารางรายวันของแอร์ที่เลือก
+// ไฟล์ PDF: หัวรายงาน → สรุป → ตารางรายวันของแอร์ "ทั้ง 4 เครื่อง" (เครื่องละหน้า)
+function reportHTML(){
+  const mo = lastMonths().find(x => x.key === rep.ym), md = buildMonth(rep.data.events, rep.data.daily, mo.y, mo.m);
+  const { sum, tot } = monthSums(md), rate = S().rate, rows = md[rep.ac];
+  const est = md.some(r => r.some(x => x.s.length && x.est));
+  const detail = rep.day ? dayCard(rows[rep.day-1], mo.y, mo.m) : `<div class="mut sm">แตะ "วันที่" ในตารางด้านล่าง เพื่อดูว่าวันนั้นแอร์เปิดช่วงไหนบ้าง</div>`;
+  return `<div class="noprint rbar"><select id="rm">${lastMonths().map(x => `<option value="${x.key}" ${x.key===rep.ym?"selected":""}>${pad2(x.m+1)}/${x.y}</option>`).join("")}</select>
+      ${CONFIG.ACS.map((a, i) => `<button class="mchip ${i===rep.ac?"sel":""}" data-ac="${i}">${a.name}</button>`).join("")}</div>
+    <div class="noprint btns"><button class="main-btn" id="rp">ดาวน์โหลด PDF</button></div>
+    <div class="paper">
+      <div class="rhead"><div><b>SMART AC MONITOR</b><small>รายงานการใช้งานเครื่องปรับอากาศ</small></div>
+        <div class="r">ประจำเดือน <b>${MONTH_TH[mo.m]} ${mo.y}</b><br>ออกรายงาน ${dmy(Date.now())}${rep.data.demo ? '<br><span class="tag">ข้อมูลตัวอย่าง</span>' : ""}</div></div>
+      <h3>สรุปรายเครื่อง</h3>${sumTable(sum, tot, rate)}
+      <div class="sm mut" style="margin-top:6px">อัตราค่าไฟ ${rate.toFixed(2)} บาท/หน่วย${est ? " · kWh ที่เป็นค่าประมาณคำนวณจาก ชั่วโมงเปิด × "+EST_KW+" kW" : ""} · เก็บรายงานย้อนหลัง 6 เดือน เดือนที่ 7 ลบเดือนเก่าสุดอัตโนมัติ</div>
+      <h3>เปรียบเทียบ 6 เดือน (kWh รวมทั้ง 4 เครื่อง)</h3>${cmpChart()}
+      <div class="noprint"><h3>${CONFIG.ACS[rep.ac].name} · บันทึกรายวัน</h3>
+        ${kwhChart(rows, rep.day)}${tempChart(rows)}<div class="card" id="dayDetail" style="margin:10px 0">${detail}<div id="dayChart"></div></div>${dayTable(rows, mo.y, mo.m, true)}</div>
+      <div class="printonly">${md.map((r, i) => `<div class="pgbreak"><h3>${CONFIG.ACS[i].name} · บันทึกรายวัน (${MONTH_TH[mo.m]} ${mo.y})</h3>${kwhChart(r)}${dayTable(r, mo.y, mo.m, false)}</div>`).join("")}</div>
+    </div>`;
+}
+
+// ปุ่มต่างๆ ในหน้ารายงาน: เลือกเดือน (ช่องเลือก) / แอร์ / วัน และปุ่มดาวน์โหลด PDF
+// เปลี่ยนเดือนแล้วแอร์ที่เลือกไว้ยังคงเดิม
+function bindReport(){
+  const file = "AC_Report_" + rep.ym;
+  document.getElementById("rm").onchange = e => { rep.ym = e.target.value; rep.day = null; reportDraw(); };
+  document.querySelectorAll("button[data-ac]").forEach(b => b.onclick = () => { rep.ac = +b.dataset.ac; rep.day = null; reportDraw(); });
+  document.querySelectorAll(".dl").forEach(b => b.onclick = () => { rep.day = +b.dataset.d; reportDraw(); document.getElementById("dayDetail").scrollIntoView({block:"center"}); });
+  // PDF: ใช้หน้าต่างพิมพ์ของเบราว์เซอร์ แล้วเลือก "บันทึกเป็น PDF" (ตั้งชื่อไฟล์ให้แล้ว เช่น AC_Report_2026-10)
+  document.getElementById("rp").onclick = () => { const t = document.title; document.title = file; window.print(); setTimeout(() => document.title = t, 800); };
+}
+function reportDraw(){ document.getElementById("content").innerHTML = head("รายงานรายเดือน", "เลือกเดือนและแอร์ แล้วดาวน์โหลดเป็น PDF", false) + reportHTML(); bindReport(); if (rep.day) dayChart(); }
+async function reportPage(){
+  await loadAll();                                        // อ่านสถานะ ESP32 ไว้ใช้กับแถบด้านบน
+  document.title = "รายงาน - SMART AC MONITOR";
+  document.getElementById("content").innerHTML = head("รายงานรายเดือน", "กำลังโหลดข้อมูล...", false);
+  rep.data = await reportData();
+  if (!rep.ym) rep.ym = lastMonths()[5].key;              // เริ่มที่เดือนปัจจุบัน
+  reportDraw();
+}
+
+/* =====================================================================
+   กราฟ SVG (ไม่ต้องใช้ไลบรารี) + ค่าที่บันทึกล่าสุด + กราฟอุณหภูมิรายวัน
+   ===================================================================== */
+// กราฟแท่ง: values = ค่าแต่ละแท่ง, labels = ป้ายใต้แท่ง, o.hi = แท่งที่ไฮไลต์, o.val = ฟังก์ชันแสดงตัวเลขเหนือแท่ง
+function barChart(values, labels, o = {}){
+  const W = 640, H = o.h || 140, pl = 34, pb = 20, pt = 14, n = values.length, mx = Math.max(1, ...values), bw = (W - pl - 6) / n;
+  const bars = values.map((v, i) => { const h = (H - pb - pt) * v / mx, x = pl + i*bw + bw*0.15, y = H - pb - h, cx = x + bw*0.35;
+    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(bw*0.7).toFixed(1)}" height="${Math.max(0, h).toFixed(1)}" rx="2" class="bar${i === o.hi ? " hi" : ""}"/>` +
+      (o.val && v > 0 ? `<text x="${cx.toFixed(1)}" y="${(y-3).toFixed(1)}" text-anchor="middle">${o.val(v)}</text>` : "") +
+      (labels[i] ? `<text x="${cx.toFixed(1)}" y="${H-5}" text-anchor="middle">${labels[i]}</text>` : ""); }).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img"><line x1="${pl}" x2="${W-6}" y1="${H-pb}" y2="${H-pb}" class="grid"/><text x="2" y="${pt+4}">${mx.toFixed(0)}</text>${bars}</svg>`;
+}
+// กราฟเส้น: pts = [[x, ค่า], ...]  shades = [[x เริ่ม, x จบ], ...] (พื้นเขียวอ่อน = ช่วงที่แอร์เปิด)
+// o = { xmax:ค่า x สูงสุด, ticks:[[ตำแหน่ง,ป้าย],...], lim:เส้นเกณฑ์ประสีแดง, h:ความสูง }
+function lineChart(pts, shades, o){
+  const W = 640, H = o.h || 160, pl = 34, pr = 8, pt = 10, pb = 20;
+  const ys = pts.map(p => p[1]).concat(o.lim != null ? [o.lim] : []);
+  const lo = Math.floor(Math.min(...ys) - 1), hi = Math.ceil(Math.max(...ys) + 1);
+  const X = x => pl + (W - pl - pr) * x / o.xmax, Y = v => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo));
+  const sh = (shades || []).map(([a, b]) => `<rect x="${X(a).toFixed(1)}" y="${pt}" width="${Math.max(1, X(b) - X(a)).toFixed(1)}" height="${H-pt-pb}" class="shade"/>`).join("");
+  const gl = (o.ticks || []).map(([x, t]) => `<line x1="${X(x).toFixed(1)}" x2="${X(x).toFixed(1)}" y1="${pt}" y2="${H-pb}" class="grid"/><text x="${X(x).toFixed(1)}" y="${H-5}" text-anchor="middle">${t}</text>`).join("");
+  const path = pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join("");
+  const lim = o.lim != null ? `<line x1="${pl}" x2="${W-pr}" y1="${Y(o.lim).toFixed(1)}" y2="${Y(o.lim).toFixed(1)}" class="lim"/>` : "";
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img">${sh}${gl}${lim}<text x="2" y="${pt+8}">${hi}°</text><text x="2" y="${H-pb}">${lo}°</text><path d="${path}" class="ln"/></svg>`;
+}
+// กราฟ kWh รายวัน (วันที่เลือกไฮไลต์) และกราฟอุณหภูมิเฉลี่ยรายวันของเดือน
+const kwhChart = (rows, hiDay) => `<div class="sm mut">kWh รายวัน</div>` + barChart(rows.map(r => r.kwh), rows.map(r => r.d % 2 ? String(r.d) : ""), {h:130, hi:hiDay ? hiDay-1 : -1});
+const tempChart = rows => { const pts = rows.filter(r => r.tavg != null).map(r => [r.d - 0.5, r.tavg]);
+  return pts.length > 1 ? `<div class="sm mut" style="margin-top:8px">อุณหภูมิเฉลี่ยรายวัน (°C)</div>` + lineChart(pts, [], {xmax:rows.length, h:120, ticks:[1, 8, 15, 22, 29].filter(d => d <= rows.length).map(d => [d - 0.5, String(d)]), lim:S().coolMax}) : ""; };
+// กราฟเปรียบเทียบ 6 เดือน (kWh รวมทั้ง 4 เครื่อง) เดือนที่เลือกอยู่จะเข้มกว่า
+function cmpChart(){
+  const ms = lastMonths(), vals = ms.map(x => monthSums(buildMonth(rep.data.events, rep.data.daily, x.y, x.m)).tot.kwh);
+  return barChart(vals, ms.map(x => pad2(x.m+1) + "/" + String(x.y).slice(2)), {h:150, hi:ms.findIndex(x => x.key === rep.ym), val:v => v.toFixed(0)});
+}
+// อุณหภูมิสรุปรายวันตัวอย่าง (ใช้ในโหมดสาธิตเท่านั้น)
+const demoTemp = (ac, d, mins) => { if (!mins) return null; const j = ((ac*7 + d*3) % 10) / 10; return { tavg:27 + j*1.5, tmin:24.5 + j, tmax:31 + j }; };
+// อุณหภูมิตัวอย่างตลอดวัน (โหมดสาธิต): แอร์เปิด = ค่อยๆ เย็นลงถึง ~27.5 / ปิด = ค่อยๆ อุ่นขึ้น ~31
+function demoReadings(ac, t0, t1){
+  const sess = sessionsFor(rep.data.events, ac, t0, t1), out = []; let c = 30.8;
+  for (let t = t0; t < Math.min(t1, Date.now()); t += 600000){
+    const on = sess.some(([a, b]) => t >= a && t < b), noise = (((t/600000*7 + ac*3) % 5) - 2) * 0.08;
+    c += ((on ? 27.5 : 31) - c) * 0.18 + noise; out.push({t, c});
+  }
+  return out;
+}
+// ค่าอุณหภูมิที่บันทึกไว้ของแอร์ ac ในช่วง [t0, t1) (Firebase เก็บ 30 วัน)
+async function readingsForDay(ac, t0, t1){
+  if (fbBase()){
+    try{ const j = await fetch(`${fbBase()}/readings/${ac}.json?orderBy="t"&startAt=${Math.floor(t0/1000)}&endAt=${Math.floor(t1/1000)}`, {cache:"no-store"}).then(r => r.json()) || {};
+      return Object.values(j).map(x => ({t:x.t*1000, c:x.c})).sort((a, b) => a.t - b.t); }catch(e){ return []; }
+  }
+  if (rep.data && rep.data.demo) return demoReadings(ac, t0, t1);
+  return store.get("rows", []).filter(x => x.i === ac && x.t >= t0 && x.t < t1 && x.c != null).map(x => ({t:x.t, c:x.c}));
+}
+// กราฟอุณหภูมิของ "วันที่กดดู" ใต้การ์ดรอบเปิด-ปิด (ย้อนหลังได้ 30 วัน)
+async function dayChart(){
+  const el = document.getElementById("dayChart"); if (!el) return;
+  const ac = rep.ac, day = rep.day, ym = rep.ym;                      // จำค่าตอนเริ่มไว้ก่อน (ระหว่างรอข้อมูล ผู้ใช้อาจกดเปลี่ยนวัน/แอร์ไปแล้ว)
+  const mo = lastMonths().find(x => x.key === ym), a = new Date(mo.y, mo.m, day).getTime(), key = `${ym}-${day}-${ac}`;
+  el.dataset.k = key;
+  if (Date.now() - a > 30*864e5){ el.innerHTML = `<div class="mut sm" style="margin-top:8px">ค่าอุณหภูมิละเอียดเก็บย้อนหลัง 30 วัน วันนี้เกินกำหนดแล้ว ดูได้เฉพาะเวลาเปิด-ปิดและ kWh</div>`; return; }
+  const pts = await readingsForDay(ac, a, a + 864e5);
+  if (el.dataset.k !== key) return;                                    // ผู้ใช้เปลี่ยนวัน/แอร์ไปแล้ว ไม่ต้องวาดทับ
+  const sess = buildMonth(rep.data.events, rep.data.daily, mo.y, mo.m)[ac][day-1].s;
+  el.innerHTML = pts.length
+    ? `<div class="sm mut" style="margin-top:8px">อุณหภูมิลมออกตลอดวัน · แถบเขียว = ช่วงที่แอร์เปิด · เส้นแดงประ = เกณฑ์ไม่เย็น ${S().coolMax}°C</div>` +
+      lineChart(pts.map(p => [(p.t - a)/60000, p.c]), sess.map(([x, z]) => [(x - a)/60000, (z - a)/60000]), {xmax:1440, ticks:[[0,"00"],[360,"06"],[720,"12"],[1080,"18"],[1440,"24"]], lim:S().coolMax})
+    : `<div class="mut sm" style="margin-top:8px">ไม่มีค่าอุณหภูมิที่บันทึกไว้ในวันนี้</div>`;
+}
+
+// ตารางค่าที่บันทึกล่าสุดของแอร์ตัวที่ i (ช่อง #rd ในหน้าแอร์) : โหมด Firebase ดึงจาก /readings ทุก 1 นาที ไม่ดึงถี่กว่านั้น
+const rdCache = {};
+async function fillReadings(i){
+  const el = document.getElementById("rd"); if (!el) return;
+  let rows;
+  if (fbBase()){
+    const c = rdCache[i];
+    if (!c || Date.now() - c.t > 60000){
+      try{ const j = await fetch(`${fbBase()}/readings/${i}.json?orderBy="t"&limitToLast=12`, {cache:"no-store"}).then(r => r.json()) || {};
+        rdCache[i] = { t:Date.now(), rows:Object.values(j).sort((a, b) => b.t - a.t) }; }catch(e){}
+    }
+    rows = (rdCache[i] ? rdCache[i].rows : []).map(x => ({t:x.t*1000, c:x.c, v:x.v, a:x.a}));
+  } else rows = store.get("rows", []).filter(x => x.i === i).slice(-12).reverse();
+  el.innerHTML = rows.length
+    ? `<table><tr><th>วันที่</th><th>เวลา</th><th>อุณหภูมิ</th><th>แรงดัน</th><th>กระแส</th></tr>` +
+      rows.map(x => `<tr><td class="num">${dmy(x.t)}</td><td class="num">${hms(x.t)}</td><td class="num">${fmt(x.c,1)} °C</td><td class="num">${fmt(x.v,1)} V</td><td class="num">${fmt(x.a,2)} A</td></tr>`).join("") + `</table>`
+    : `<div class="empty">ยังไม่มีค่าที่บันทึก (บันทึกทุก ${every(S().log)})</div>`;
+}
+// ส่งค่ารอบบันทึกและกระแสเกณฑ์ไปให้ ESP32 อ่านผ่าน Firebase (/config) ESP32 จำกัดช่วง 60-3600 วินาที
+async function pushConfig(){
+  if (!fbBase()) return;
+  const s = S(), msg = document.getElementById("msg");
+  try{
+    await fetch(fbBase() + "/config.json", {method:"PATCH", body:JSON.stringify({readSec:Math.min(3600, Math.max(60, s.log)), onAmp:s.onAmp})});
+    msg.textContent = "บันทึกแล้ว ✓ (ส่งค่าให้ ESP32 แล้ว)";
+  }catch(e){ msg.textContent = "บันทึกในเครื่องแล้ว แต่ส่งให้ ESP32 ไม่สำเร็จ"; }
+}
+
+/* ---------- หน้าตั้งค่า ---------- */
+function viewSettings(){
+  const s = S();
+  const pair = (id, label, v, hint) => { const m = v>=60 && v%60===0;
+    return `<label class="f"><span>${label}</span><div class="pair"><input type="number" min="1" id="${id}" value="${m?v/60:v}">
+      <select id="${id}U"><option value="1" ${m?"":"selected"}>วินาที</option><option value="60" ${m?"selected":""}>นาที</option></select></div><small>${hint}</small></label>`; };
+  const one = (id, label, v, hint) => `<label class="f"><span>${label}</span><input id="${id}" value="${v}"><small>${hint}</small></label>`;
+  document.title = "ตั้งค่า - SMART AC MONITOR";
+  document.getElementById("content").innerHTML = head("ตั้งค่า","กำหนดรอบเวลาอ่านค่า รอบบันทึก และเกณฑ์ตัดสินสถานะ", false) +
+    `${layoutCard()}${themeCard()}<div class="card form">
+      ${pair("refresh","อ่านและแสดงค่า อุณหภูมิ แรงดัน กระแส ทุก",s.refresh,"รอบที่หน้าจอดึงค่าจาก ESP32 มาแสดง")}
+      ${pair("log","บันทึกอุณหภูมิ แรงดัน กระแส ของแต่ละห้อง ทุก",s.log,"รอบที่เก็บค่าลงประวัติ (ดูได้ในหน้าแอร์แต่ละตัว) โหมด Firebase: 1-60 นาที ส่งให้ ESP32 อัตโนมัติ")}
+      ${one("url","ที่อยู่ข้อมูล ESP32 (URL)",s.url,"เช่น http://192.168.1.50/data  ถ้าเว้นว่างจะแสดงข้อมูลสาธิต")}
+      ${one("fb","ที่อยู่ฐานข้อมูล Firebase (Database URL)",s.fb,"เช่น https://ชื่อโปรเจค-default-rtdb.asia-southeast1.firebasedatabase.app  ใส่แล้วเว็บจะอ่านข้อมูลจาก Firebase")}
+      ${one("espTimeout","ถือว่า ESP32 ไม่ทำงาน ถ้าเงียบเกิน (วินาที)",s.espTimeout,"ใช้กับโหมด Firebase เช่น 120 = 2 นาที")}
+      ${one("rate","อัตราค่าไฟ (บาทต่อหน่วย)",s.rate,"ใช้คำนวณค่าไฟในรายงานรายเดือน")}
+      ${one("onAmp","กระแสที่ถือว่าแอร์เปิด (แอมป์)",s.onAmp,"กระแสตั้งแต่ค่านี้ขึ้นไป = แอร์ทำงาน")}
+      ${one("coolMax","อุณหภูมิลมออกสูงสุดที่ยอมรับ (°C)",s.coolMax,"แอร์เปิดอยู่แต่อุณหภูมิสูงกว่านี้ = แจ้งเตือนว่าไม่เย็น")}
+      <button class="main-btn" id="save">บันทึกการตั้งค่า</button><span id="msg"></span></div>`;
+  const sec = id => Math.max(1, Math.round(+document.getElementById(id).value * +document.getElementById(id+"U").value)) || 1;
+  document.querySelectorAll(".lay").forEach(b => b.onclick = () => {             // กดเลือกรูปแบบหน้าจอ: ใช้ทันทีและจำไว้
+    store.set("layout", b.dataset.l); document.documentElement.dataset.layout = b.dataset.l;
+    document.querySelectorAll(".lay").forEach(x => x.classList.toggle("sel", x === b));
+  });
+  document.querySelectorAll(".theme").forEach(b => b.onclick = () => {           // กดเลือกธีม: ใช้ทันทีและจำไว้
+    store.set("theme", b.dataset.t); document.documentElement.dataset.theme = b.dataset.t;
+    document.querySelectorAll(".theme").forEach(x => x.classList.toggle("sel", x === b));
+  });
+  document.getElementById("save").onclick = () => {
+    store.set("settings", { refresh:sec("refresh"), log:sec("log"), url:document.getElementById("url").value.trim(), fb:document.getElementById("fb").value.trim(),
+      espTimeout:+document.getElementById("espTimeout").value || DEFAULTS.espTimeout, rate:+document.getElementById("rate").value || DEFAULTS.rate,
+      onAmp:+document.getElementById("onAmp").value || DEFAULTS.onAmp, coolMax:+document.getElementById("coolMax").value || DEFAULTS.coolMax });
+    document.getElementById("msg").textContent = "บันทึกแล้ว ✓"; pushConfig();
+  };
+}
+
+/* ---------- เริ่มทำงาน (ไฟล์เดียว: สลับหน้าด้วย #home #ac1-#ac4 #room #log #config) ---------- */
+let timer;
+// จุดเริ่มทำงานของทุกหน้า: วาดโครง → ดึงข้อมูล → วาดเนื้อหา → วนซ้ำตามรอบที่ตั้งไว้
+async function boot(){
+  clearInterval(timer);
+  const h = location.hash.slice(1) || "home";
+  const p = h.startsWith("ac") ? "ac" : h==="config" ? "set" : h==="room" ? "room" : h==="report" ? "report" : "home";
+  const n = p==="ac" ? (+h.slice(2) || 1) : 0;
+  shell(p, n); window.scrollTo(0, 0);
+  document.body.classList.toggle("fit", p === "home");      // หน้าหลักบนมือถือ: ล็อกให้พอดีจอ ไม่เลื่อน
+  if (p === "set"){ viewSettings(); return; }
+  if (p === "report"){ await reportPage(); return; }        // หน้ารายงานรายเดือน: วาดตามที่เลือก ไม่ต้องรีเฟรชเอง
+  let last = [];
+  if (p === "room"){                       // หน้า 3 มิติ: วาดกรอบครั้งเดียว แล้วส่งสถานะเข้าไปทุกรอบ
+    document.getElementById("content").innerHTML = viewRoom();
+    const fr = document.getElementById("room3d");
+    if (typeof ROOM_HTML !== "undefined") fr.srcdoc = ROOM_HTML; else fr.src = "room3d.html";
+    fr.onload = () => roomSend(fr, last);
+  }
+  const tick = async () => {
+    const res = await loadAll(); await syncEvents(); track(res); last = res;
+    if (p === "room") roomSend(document.getElementById("room3d"), res);
+    else {
+      document.getElementById("content").innerHTML = p==="home" ? viewHome(res) : viewAC(res, n);
+      if (p === "home") bindHome(res);
+      fillReadings(p === "ac" ? n-1 : selAC);          // ตารางค่าที่บันทึกล่าสุด (เติมหลังวาดหน้า)
+    }
+    res.forEach((r, i) => { const el = document.getElementById("dot"+(i+1)); if (el) el.className = "dot " + r.state; });
+  };
+  const gap = Math.max(S().refresh, fbBase() ? 10 : 1);       // โหมด Firebase: ไม่ถี่กว่า 10 วินาที (ประหยัดโควตา)
+  tick(); timer = setInterval(() => { if (!document.hidden) tick(); }, gap*1000);   // หน้าถูกซ่อนอยู่ = หยุดดึง
+}
+addEventListener("hashchange", boot);
+boot();
+</script></body></html>
